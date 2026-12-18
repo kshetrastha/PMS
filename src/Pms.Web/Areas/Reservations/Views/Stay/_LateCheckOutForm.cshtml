@@ -1,0 +1,17 @@
+@model LateCheckOutFormViewModel
+<form method="post" asp-controller="Stay" asp-action="LateCheckOut" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">Late check-out on @Model.Departure</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Departure" />
+        <div class="row g-2 mb-3">
+            <div class="col"><label asp-for="Until" class="form-label"></label><input asp-for="Until" type="time" class="form-control" /><span asp-validation-for="Until" class="text-danger small"></span></div>
+            <div class="col"><label asp-for="Fee" class="form-label"></label><input asp-for="Fee" class="form-control" /><span asp-validation-for="Fee" class="text-danger small"></span></div>
+        </div>
+        <label asp-for="WaiverReason" class="form-label"></label>
+        <input asp-for="WaiverReason" class="form-control" maxlength="500" />
+        <div class="form-text">The fee is posted now (code 1030, room taxes). Charging less than suggested needs folio.adjust and a reason.</div>
+        <div class="form-check mt-2"><input asp-for="Remove" class="form-check-input" /><label asp-for="Remove" class="form-check-label">Remove the agreed late check-out</label></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Save</button></div>
+</form>

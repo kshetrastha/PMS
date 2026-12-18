@@ -1,0 +1,42 @@
+@model FolioIndexViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+}
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="number" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Folio</th>
+            <th>Reservation / group</th>
+            <th>Guest</th>
+            <th>Room</th>
+            <th pms-sort="arrival" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Stay</th>
+            <th>Status</th>
+            <th class="text-end" pms-sort="balance" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Balance</th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr><td colspan="7" class="text-center text-body-secondary py-5"><i class="bi bi-journal-x fs-2 d-block mb-2"></i>No folios match these filters.</td></tr>
+        }
+        @foreach (var f in list.Items)
+        {
+            <tr>
+                <td class="text-nowrap"><a asp-action="Details" asp-route-id="@f.Id" class="fw-semibold">@f.Number</a> <span class="small text-body-secondary">@f.Kind</span></td>
+                <td>
+                    @if (f.ReservationId is { } rid) { <a asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@rid">@f.Confirmation</a> }
+                    else { @f.GroupCode }
+                </td>
+                <td>@f.Guest</td>
+                <td>@f.Room</td>
+                <td class="small text-nowrap">@f.Stay</td>
+                <td><span class="badge @(f.Status == "Open" ? "text-bg-success" : "text-bg-secondary")">@f.Status</span></td>
+                <td class="text-end text-nowrap @(f.HasBalance ? "fw-semibold" : "text-body-secondary")">@f.Balance</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

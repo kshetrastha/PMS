@@ -1,0 +1,25 @@
+@model MoveFormViewModel
+<form method="post" asp-controller="Stay" asp-action="Move" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">Move line @Model.Line @(Model.CurrentRoom is null ? "" : $"from room {Model.CurrentRoom}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="LineId" /><input type="hidden" asp-for="Line" /><input type="hidden" asp-for="CurrentRoom" />
+        <div class="mb-3"><label asp-for="RoomId" class="form-label"></label>
+            <select asp-for="RoomId" asp-items="Model.Rooms" class="form-select" data-pms-select2><option value="">Choose a room</option></select>
+            <span asp-validation-for="RoomId" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="Rate" class="form-label"></label>
+            <select asp-for="Rate" class="form-select">
+                <option value="Keep" selected="@(Model.Rate == MoveRateOption.Keep)">Keep the booked prices</option>
+                <option value="Reprice" selected="@(Model.Rate == MoveRateOption.Reprice)">Reprice the remaining nights</option>
+            </select></div>
+        <div class="mb-3"><label asp-for="RatePlanId" class="form-label"></label>
+            <select asp-for="RatePlanId" asp-items="Model.RatePlans" class="form-select"><option value="">The line's rate plan</option></select>
+            <div class="form-text">Used only when repricing. Nights already posted keep their price.</div></div>
+        <div class="mb-3"><label asp-for="Reason" class="form-label"></label>
+            <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500"></textarea><span asp-validation-for="Reason" class="text-danger small"></span></div>
+        <div class="form-check"><input asp-for="Force" class="form-check-input" /><label asp-for="Force" class="form-check-label"></label></div>
+        <div class="form-text">The old room becomes vacant dirty and gets a departure clean. The folio continues.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Move</button></div>
+</form>

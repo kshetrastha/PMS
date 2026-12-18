@@ -1,0 +1,14 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) => controller == c && (a is null || action == a) ? "active" : "";
+}
+<nav class="nav nav-pills small mb-3 flex-wrap gap-1" aria-label="Reservations">
+    <a class="nav-link @Active("Availability")" asp-controller="Availability" asp-action="Index"><i class="bi bi-calendar-range me-1"></i>Availability</a>
+    <a class="nav-link @Active("Reservations", "Index")" asp-controller="Reservations" asp-action="Index"><i class="bi bi-calendar-check me-1"></i>Reservations</a>
+    <a class="nav-link @Active("Groups")" asp-controller="Groups" asp-action="Index"><i class="bi bi-people-fill me-1"></i>Groups</a>
+    <a class="nav-link @Active("Holds")" asp-controller="Holds" asp-action="Index"><i class="bi bi-hourglass-split me-1"></i>Holds</a>
+    <a class="nav-link @Active("Waitlist", "Index")" asp-controller="Waitlist" asp-action="Index"><i class="bi bi-list-ol me-1"></i>Waitlist</a>
+    <a class="nav-link @Active("Waitlist", "LostDemand")" asp-controller="Waitlist" asp-action="LostDemand"><i class="bi bi-graph-down-arrow me-1"></i>Lost demand</a>
+    <a class="nav-link @Active("Allocations")" asp-controller="Allocations" asp-action="Index"><i class="bi bi-diagram-2 me-1"></i>Channel allocations</a>
+</nav>

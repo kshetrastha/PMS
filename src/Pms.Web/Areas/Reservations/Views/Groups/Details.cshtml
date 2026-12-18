@@ -1,0 +1,122 @@
+@model GroupDetailsViewModel
+@{ ViewData["Title"] = $"Group {Model.Code}"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-people-fill me-2"></i>@Model.Code <span class="badge @ResFormat.Badge(Model.Status) fs-6 align-middle">@Model.Status</span></h1>
+        <div class="text-body-secondary">@Model.Name · @ResFormat.Stay(Model.Arrival, Model.Departure) · rate @Model.RatePlan @(Model.MasterBilling ? "· master billing" : "")</div>
+        <div class="small mt-1 @(Model.HoldsInventory ? "" : "text-warning-emphasis")">
+            Cut-off @ResFormat.Date(Model.CutOff):
+            @(Model.HoldsInventory ? "unpicked rooms are set aside until then." : "unpicked rooms are no longer set aside (released to general inventory).")
+        </div>
+        @if (Model.Organiser is not null || Model.Company is not null) { <div class="small text-body-secondary">@Model.Organiser @(Model.Company is null ? "" : $"· {Model.Company}")</div> }
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.CanBook && Model.IsActive)
+        {
+            <a class="btn btn-primary" asp-controller="Reservations" asp-action="New" asp-route-groupId="@Model.Id" asp-route-arrival="@ResFormat.Iso(Model.Arrival)" asp-route-departure="@ResFormat.Iso(Model.Departure)"><i class="bi bi-calendar-plus me-1"></i>Book in group</a>
+        }
+        <a class="btn btn-outline-secondary" asp-controller="Reservations" asp-action="Index" asp-route-groupId="@Model.Id">Reservations (@Model.Reservations)</a>
+        @if (Model.CanManage)
+        {
+            <button type="button" class="btn btn-outline-primary" data-pms-modal="@Url.Action("Edit", new { id = Model.Id })" data-pms-reload-page="true"><i class="bi bi-pencil me-1"></i>Edit</button>
+            @if (Model.IsActive)
+            {
+                <form method="post" asp-action="Release" asp-route-id="@Model.Id" data-pms-confirm="Release all unpicked rooms of @Model.Code to general inventory now?"><button type="submit" class="btn btn-outline-warning">Release now</button></form>
+                <form method="post" asp-action="Cancel" asp-route-id="@Model.Id" data-pms-confirm="Cancel group @Model.Code? Only possible when it has no live reservations."><button type="submit" class="btn btn-outline-danger">Cancel group</button></form>
+            }
+        }
+    </div>
+</div>
+@if (Model.Notes is not null) { <div class="alert alert-light border small">@Model.Notes</div> }
+
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between"><span>Block and pickup</span><span class="small">@Model.Picked of @Model.Blocked room nights picked up</span></div>
+    <form method="post" asp-action="Blocks" asp-route-id="@Model.Id">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                <tr><th class="text-start">Room type</th>@foreach (var d in Model.Dates) { <th class="small">@ResFormat.Short(d)</th> }<th>Total</th></tr>
+                </thead>
+                <tbody>
+                @{ var i = 0; }
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <th class="text-start text-nowrap" scope="row">@row.Code</th>
+                        @foreach (var c in row.Cells)
+                        {
+                            <td>
+                                @if (Model.CanManage && Model.IsActive)
+                                {
+                                    <input type="hidden" name="cells[@i].RoomTypeId" value="@row.RoomTypeId" />
+                                    <input type="hidden" name="cells[@i].Date" value="@ResFormat.Iso(c.Date)" />
+                                    <input type="number" name="cells[@i].Rooms" value="@c.Blocked" min="0" max="500" class="form-control form-control-sm text-center mx-auto" style="max-width:5rem" aria-label="@row.Code blocked on @ResFormat.Date(c.Date)" />
+                                    i++;
+                                }
+                                else { <span>@c.Blocked</span> }
+                                <div class="small @(c.Picked >= c.Blocked && c.Blocked > 0 ? "text-success" : "text-body-secondary")">@c.Picked picked</div>
+                            </td>
+                        }
+                        <td class="small">@row.Picked / @row.Blocked</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.CanManage && Model.IsActive)
+        {
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <span class="small text-body-secondary">Rooms blocked per night. Zero removes a night. Enlarging a block is checked against availability.</span>
+                <button type="submit" class="btn btn-primary btn-sm">Save block</button>
+            </div>
+        }
+    </form>
+</div>
+
+@if (Model.CanManage && Model.IsActive)
+{
+    <div class="card mb-3">
+        <div class="card-header">Rooming list import (CSV)</div>
+        <div class="card-body">
+            @if (Model.Preview is { } p)
+            {
+                <div class="alert @(p.CanCommit ? "alert-success" : "alert-warning") py-2">
+                    @p.FileName: @p.Rows row(s), @p.Valid valid, @p.Invalid with errors. @(p.CanCommit ? "Ready to import; every row becomes a reservation in the group." : "Fix the errors and upload the file again; nothing is imported while any row has an error.")
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Line</th><th>Guest</th><th>Room type</th><th>Stay</th><th>Guests</th><th>Profile</th><th>Problems</th></tr></thead>
+                        <tbody>
+                        @foreach (var l in p.Lines)
+                        {
+                            <tr class="@(l.Errors.Count > 0 ? "table-danger" : "")">
+                                <td>@l.Line</td><td>@l.Name<div class="small text-body-secondary">@l.Email</div></td><td>@l.RoomType</td><td class="small">@l.Stay</td>
+                                <td class="small">@l.Adults + @l.Children</td><td class="small">@(l.Matched is null ? "New profile" : $"Existing: {l.Matched}")</td>
+                                <td class="small">@foreach (var e in l.Errors) { <div class="text-danger">@e</div> }@foreach (var w in l.Warnings) { <div class="text-warning-emphasis">@w</div> }</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                @if (p.CanCommit)
+                {
+                    <form method="post" asp-action="CommitRoomingList" asp-route-id="@Model.Id" data-pms-confirm="Book @p.Valid reservation(s) for @Model.Code?">
+                        <input type="hidden" name="content" value="@p.ContentBase64" /><input type="hidden" name="fileName" value="@p.FileName" />
+                        <button type="submit" class="btn btn-success"><i class="bi bi-check2-all me-1"></i>Import @p.Valid reservation(s)</button>
+                    </form>
+                }
+                <hr />
+            }
+            @if (Model.Committed.Count > 0) { <div class="alert alert-success py-2">Booked: @string.Join(", ", Model.Committed)</div> }
+            <form method="post" asp-action="RoomingList" asp-route-id="@Model.Id" enctype="multipart/form-data" class="row g-2 align-items-end">
+                <div class="col-md-6"><label for="file" class="form-label small text-body-secondary">CSV file (max 1 MB, 500 rows)</label><input id="file" name="file" type="file" accept=".csv,text/csv" class="form-control" required /></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100">Check file</button></div>
+                <div class="col-12 small text-body-secondary">Header row with FirstName, LastName, RoomType (required) and optionally Email, Phone, Arrival, Departure (yyyy-MM-dd; default the group's dates), Adults, Children, Requests. Guests are matched by email, otherwise created.</div>
+            </form>
+        </div>
+    </div>
+}
+@section Scripts {
+    <script src="~/js/pages/reservations/reservations.js" asp-append-version="true"></script>
+}

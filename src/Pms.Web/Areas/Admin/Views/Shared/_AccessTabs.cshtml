@@ -1,0 +1,10 @@
+@model string
+@* Section tabs for access control: who can sign in (Users), what they can do (Roles), and the full picture (Permissions). *@
+<nav class="nav nav-pills mb-3" aria-label="Users and access">
+    <a class="nav-link @(Model == "Users" ? "active" : null)" aria-current="@(Model == "Users" ? "page" : null)"
+       asp-permission="@Permissions.Admin.UsersManage" asp-area="Admin" asp-controller="Users" asp-action="Index"><i class="bi bi-person-gear me-1"></i>Users</a>
+    <a class="nav-link @(Model == "Roles" ? "active" : null)" aria-current="@(Model == "Roles" ? "page" : null)"
+       asp-permission="@Permissions.Admin.RolesManage" asp-area="Admin" asp-controller="Roles" asp-action="Index"><i class="bi bi-shield-lock me-1"></i>Roles</a>
+    <a class="nav-link @(Model == "Permissions" ? "active" : null)" aria-current="@(Model == "Permissions" ? "page" : null)"
+       asp-permission="@Permissions.Admin.RolesManage" asp-area="Admin" asp-controller="Permissions" asp-action="Index"><i class="bi bi-key me-1"></i>Permissions</a>
+</nav>

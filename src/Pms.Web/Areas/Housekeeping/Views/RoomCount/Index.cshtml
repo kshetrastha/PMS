@@ -1,0 +1,42 @@
+@model RoomCountViewModel
+@{ ViewData["Title"] = "Room count"; }
+<partial name="_HkNav" />
+<div class="mb-3">
+    <h1 class="h3 mb-0">Room count</h1>
+    <div class="small text-body-secondary">@HkFormat.Date(Model.BusinessDate): what you see in each room. Front office compares it with the rooms in house.
+        @if (Model.LastSubmitted is not null) { <span>Last count @Model.LastSubmitted.</span> }</div>
+</div>
+<form method="post">
+    <div asp-validation-summary="All" class="text-danger small"></div>
+    <div class="card"><div class="table-responsive">
+        <table class="table table-sm table-striped align-middle mb-0">
+            <thead><tr><th>Room</th><th>Type</th><th>Seen</th><th style="width: 8rem">Persons</th><th>Note</th></tr></thead>
+            <tbody>
+            @for (var i = 0; i < Model.Rooms.Count; i++)
+            {
+                var r = Model.Rooms[i];
+                <tr>
+                    <td class="fw-semibold">@r.RoomNumber
+                        <input type="hidden" asp-for="Rooms[i].RoomId" /><input type="hidden" asp-for="Rooms[i].RoomNumber" />
+                        <input type="hidden" asp-for="Rooms[i].RoomType" /><input type="hidden" asp-for="Rooms[i].Floor" /></td>
+                    <td class="small">@r.RoomType</td>
+                    <td>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Room @r.RoomNumber">
+                            <input type="radio" class="btn-check" asp-for="Rooms[i].Observed" value="Vacant" id="v-@i" disabled="@(!Model.CanSubmit)" />
+                            <label class="btn btn-outline-secondary" for="v-@i">Vacant</label>
+                            <input type="radio" class="btn-check" asp-for="Rooms[i].Observed" value="Occupied" id="o-@i" disabled="@(!Model.CanSubmit)" />
+                            <label class="btn btn-outline-primary" for="o-@i">Occupied</label>
+                        </div>
+                    </td>
+                    <td><input asp-for="Rooms[i].Persons" class="form-control form-control-sm" min="1" max="20" aria-label="Persons in @r.RoomNumber" disabled="@(!Model.CanSubmit)" /></td>
+                    <td><input asp-for="Rooms[i].Note" class="form-control form-control-sm" maxlength="200" aria-label="Note for @r.RoomNumber" disabled="@(!Model.CanSubmit)" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+    @if (Model.CanSubmit)
+    {
+        <button type="submit" class="btn btn-primary mt-3">Save count</button>
+    }
+</form>

@@ -1,0 +1,24 @@
+@model AuditSettingsViewModel
+<form method="post" asp-action="Settings" data-pms-modal-form>
+    <div class="modal-header"><h2 class="modal-title h5">Night audit settings</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+        <div class="form-check mb-3">
+            <input asp-for="OccupancyExcludesOutOfOrder" class="form-check-input" />
+            <label asp-for="OccupancyExcludesOutOfOrder" class="form-check-label"></label>
+            <div class="form-text">Applies to days closed from now on; closed days keep their figures.</div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="EarliestManualAuditTime" class="form-label"></label>
+            <input asp-for="EarliestManualAuditTime" type="time" class="form-control" />
+            <div class="form-text">12:00 or later, property time.</div>
+            <span asp-validation-for="EarliestManualAuditTime" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ShiftVarianceThreshold" class="form-label"></label>
+            <input asp-for="ShiftVarianceThreshold" class="form-control" step="0.01" />
+            <span asp-validation-for="ShiftVarianceThreshold" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+</form>

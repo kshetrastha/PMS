@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Wire contracts shared by Pms.Api and Pms.Web. DTOs and constants only: no logic, no dependencies. -->
+  <PropertyGroup>
+    <RootNamespace>Pms.Contracts</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,78 @@
+@model ReportPageViewModel
+@{ ViewData["Title"] = Model.Title; var q = Model.Query; }
+<partial name="_RptNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">@Model.Title</h1>
+        <div class="small text-body-secondary">@Model.Description · amounts in @Model.CurrencyCode</div>
+    </div>
+    @if (Model.CanExport)
+    {
+        <div class="btn-group" role="group" aria-label="Download">
+            <a class="btn btn-outline-secondary" asp-action="Export" asp-all-route-data="Model.ExportRoute(ExportFormat.Csv)" data-pms-export><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+            <a class="btn btn-outline-secondary" asp-action="Export" asp-all-route-data="Model.ExportRoute(ExportFormat.Pdf)" data-pms-export><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+        </div>
+    }
+</div>
+<div class="card"><div class="card-body">
+    <form method="get" asp-action="Report" class="row g-2 align-items-end mb-3" data-pms-list-filter="#report-table" role="search">
+        <input type="hidden" name="name" value="@Model.Name" />
+        @if (Model.Has(ReportFilters.DateRange))
+        {
+            <div class="col-6 col-md-2">
+                <label for="from" class="form-label small text-body-secondary">From</label>
+                <input id="from" name="from" type="date" class="form-control" value="@(q.From is { } f ? RptFormat.Iso(f) : Model.DefaultFrom is { } df ? RptFormat.Iso(df) : "")" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="to" class="form-label small text-body-secondary">To</label>
+                <input id="to" name="to" type="date" class="form-control" value="@(q.To is { } t ? RptFormat.Iso(t) : Model.DefaultTo is { } dt ? RptFormat.Iso(dt) : "")" />
+            </div>
+        }
+        @if (Model.Has(ReportFilters.Date))
+        {
+            <div class="col-6 col-md-2">
+                <label for="date" class="form-label small text-body-secondary">Date</label>
+                <input id="date" name="date" type="date" class="form-control" value="@(q.Date is { } d ? RptFormat.Iso(d) : Model.DefaultFrom is { } dd ? RptFormat.Iso(dd) : "")" />
+            </div>
+        }
+        @if (Model.Has(ReportFilters.RoomType) && Model.RoomTypes.Count > 0)
+        {
+            <div class="col-6 col-md-2">
+                <label for="roomTypeId" class="form-label small text-body-secondary">Room type</label>
+                <select id="roomTypeId" name="roomTypeId" class="form-select" asp-items="Model.RoomTypes"><option value="">Any</option></select>
+            </div>
+        }
+        @if (Model.Has(ReportFilters.Status) && Model.Statuses.Count > 0)
+        {
+            <div class="col-6 col-md-2">
+                <label for="status" class="form-label small text-body-secondary">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Default</option>
+                    @foreach (var s in Model.Statuses) { <option value="@s" selected="@(string.Equals(q.Status, s, StringComparison.OrdinalIgnoreCase))">@s</option> }
+                </select>
+            </div>
+        }
+        @if (Model.Has(ReportFilters.GroupBy))
+        {
+            <div class="col-6 col-md-2">
+                <label for="groupBy" class="form-label small text-body-secondary">By</label>
+                <select id="groupBy" name="groupBy" class="form-select">
+                    @foreach (var g in new[] { "day", "week", "month" }) { <option value="@g" selected="@(string.Equals(q.GroupBy ?? "day", g, StringComparison.OrdinalIgnoreCase))">@(char.ToUpperInvariant(g[0]) + g[1..])</option> }
+                </select>
+            </div>
+        }
+        @if (Model.Has(ReportFilters.Search))
+        {
+            <div class="col-md-3">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@q.Search" class="form-control" data-pms-search autocomplete="off" />
+            </div>
+        }
+        <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+        <div class="col-md-1"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Show</button></noscript></div>
+    </form>
+    <div id="report-table" class="pms-list" data-pms-list aria-live="polite"><partial name="_Table" model="Model" /></div>
+</div></div>
+@section Scripts {
+    <script src="~/js/pages/reports/reports.js" asp-append-version="true"></script>
+}

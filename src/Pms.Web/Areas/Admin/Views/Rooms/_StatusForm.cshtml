@@ -1,0 +1,99 @@
+@using Pms.Contracts.Rooms
+@using Pms.Web.Areas.Admin.Models
+@model RoomStatusFormViewModel
+<form method="post" asp-area="Admin" asp-controller="Rooms" asp-action="Status" asp-route-id="@Model.RoomId" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">
+            Room @Model.RoomNumber
+            <span class="badge text-bg-@RoomStatusDisplay.Css(Model.CurrentStatus) align-middle ms-2">@RoomStatusDisplay.Label(Model.CurrentStatus)</span>
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="RoomNumber" />
+
+        <h3 class="h6 text-uppercase text-body-secondary">Out-of-order / out-of-service history</h3>
+        @if (Model.History.Count == 0)
+        {
+            <p class="text-body-secondary small">This room has never been out of order or out of service.</p>
+        }
+        else
+        {
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle mb-0" id="status-history">
+                    <thead><tr><th>Status</th><th>Dates</th><th>Reason</th><th>By</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var p in Model.History)
+                    {
+                        <tr class="@(p.IsOver ? "text-body-secondary" : "")">
+                            <td><span class="badge text-bg-@RoomStatusDisplay.Css(p.Status)">@RoomStatusDisplay.Label(p.Status)</span></td>
+                            <td class="text-nowrap">
+                                @if (p.IsCancelled) { <s>@p.StartDate.ToString("d MMM yyyy") – @p.EndDate.ToString("d MMM yyyy")</s> <span class="small">(withdrawn)</span> }
+                                else { @($"{p.StartDate:d MMM yyyy} – {p.EndDate:d MMM yyyy}") }
+                                @if (p.IsCurrent) { <span class="badge text-bg-dark ms-1">Now</span> }
+                            </td>
+                            <td>
+                                @p.Reason
+                                @if (!string.IsNullOrEmpty(p.ReleaseNote)) { <div class="small text-body-secondary">Released: @p.ReleaseNote</div> }
+                            </td>
+                            <td class="small">@p.CreatedByName</td>
+                            <td class="text-end">
+                                @if (!p.IsOver && Model.CanSetStatus)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-success text-nowrap"
+                                            data-pms-modal="@Url.Action("Release", new { id = Model.RoomId, periodId = p.Id })" data-pms-reload="#rooms-list">
+                                        Back in service
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.CanSetStatus)
+        {
+            <h3 class="h6 text-uppercase text-body-secondary mt-3">Take out of order / out of service</h3>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="@RoomOperationalStatus.OutOfOrder">Out of order (not sellable)</option>
+                        <option value="@RoomOperationalStatus.OutOfService">Out of service (sellable, flagged)</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="StartDate" class="form-label"></label>
+                    <input asp-for="StartDate" type="date" class="form-control" min="@Model.BusinessDate.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="StartDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="EndDate" class="form-label"></label>
+                    <input asp-for="EndDate" type="date" class="form-control" min="@Model.BusinessDate.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="EndDate" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Reason" class="form-label"></label>
+                    <textarea asp-for="Reason" class="form-control" rows="2" placeholder="e.g. Bathroom leak: plumber booked"></textarea>
+                    <span asp-validation-for="Reason" class="text-danger small"></span>
+                </div>
+                <div class="col-12 form-text">Business date: @Model.BusinessDate.ToString("d MMM yyyy"). The change is recorded in the audit log.</div>
+            </div>
+        }
+        else
+        {
+            <p class="small text-body-secondary mb-0">You can view this history. Changing a room's status needs the "rooms.outoforder" permission.</p>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        @if (Model.CanSetStatus)
+        {
+            <button type="submit" class="btn btn-danger">Save status</button>
+        }
+    </div>
+</form>

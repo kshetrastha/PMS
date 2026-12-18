@@ -1,0 +1,85 @@
+@using Pms.Web.Areas.Admin.Models
+@using Pms.Contracts.Integrations
+@model IntegrationsIndexViewModel
+@{ ViewData["Title"] = "Interfaces"; var s = Model.Summary; }
+<partial name="_InterfacesNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-plug me-2"></i>Interfaces</h1>
+    @if (Model.CanManage) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("CreateConfig")" data-pms-reload-page="true"><i class="bi bi-plus-lg me-1"></i>New interface</button> }
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md"><a class="card text-decoration-none h-100" asp-controller="InterfaceMonitor" asp-action="Index" asp-route-status="Pending"><div class="card-body"><div class="small text-body-secondary">Waiting to send</div><div class="fs-4">@s.OutboxPending</div></div></a></div>
+    <div class="col-6 col-md"><a class="card text-decoration-none h-100" asp-controller="InterfaceMonitor" asp-action="Index" asp-route-status="Failed"><div class="card-body"><div class="small text-body-secondary">Retrying</div><div class="fs-4">@s.OutboxFailed</div></div></a></div>
+    <div class="col-6 col-md"><a class="card text-decoration-none h-100 @(s.DeadLetters > 0 ? "border-danger" : "")" asp-controller="InterfaceMonitor" asp-action="Index" asp-route-status="DeadLetter"><div class="card-body"><div class="small text-body-secondary">Dead letters</div><div class="fs-4 @(s.DeadLetters > 0 ? "text-danger" : "")">@s.DeadLetters</div></div></a></div>
+    <div class="col-6 col-md"><a class="card text-decoration-none h-100" asp-controller="InterfaceMonitor" asp-action="Inbox" asp-route-status="Failed"><div class="card-body"><div class="small text-body-secondary">Failed incoming</div><div class="fs-4">@s.InboxFailed</div></div></a></div>
+    <div class="col-6 col-md"><a class="card text-decoration-none h-100" asp-controller="InterfaceMonitor" asp-action="Alerts"><div class="card-body"><div class="small text-body-secondary">Open alerts</div><div class="fs-4">@s.OpenAlerts</div></div></a></div>
+</div>
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Configured interfaces</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Interface</th><th>Name</th><th>Adapter</th><th>Credentials</th><th>Last test</th><th></th></tr></thead>
+            <tbody>
+            @if (s.Configs.Count == 0) { <tr><td colspan="6" class="text-center text-body-secondary py-4">No interfaces yet. The booking engine, POS and concierge work through the API keys below; add a configuration to send data out (channel manager, accounting) or to use a payment gateway.</td></tr> }
+            @foreach (var c in s.Configs)
+            {
+                <tr class="@(c.IsActive ? "" : "text-body-secondary")">
+                    <td>@IntFormat.Kind(c.Kind) @if (!c.IsActive) { <span class="badge text-bg-secondary ms-1">Inactive</span> }</td>
+                    <td class="fw-semibold">@c.Name</td>
+                    <td><code>@c.Adapter</code></td>
+                    <td class="small">@(c.CredentialsSet ? $"Set {IntFormat.When(c.CredentialsChangedAtUtc)}" : "Not set")</td>
+                    <td class="small">@if (c.LastTestOk is { } ok) { <span class="badge @(ok ? "text-bg-success" : "text-bg-danger")">@(ok ? "Passed" : "Failed")</span> <span>@IntFormat.When(c.LastTestedAtUtc)</span> } else { <span>—</span> }</td>
+                    <td class="text-end text-nowrap">
+                        @if (Model.CanManage)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("EditConfig", new { id = c.Id })" data-pms-reload-page="true">Edit</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Credentials", new { id = c.Id })" data-pms-reload-page="true">Credentials</button>
+                            <form method="post" asp-action="Test" asp-route-id="@c.Id" class="d-inline"><button type="submit" class="btn btn-sm btn-outline-primary">Test</button></form>
+                            <form method="post" asp-action="WebhookSecret" asp-route-id="@c.Id" class="d-inline" data-pms-confirm="Create a new webhook secret? The current one stops working at once."><button type="submit" class="btn btn-sm btn-outline-warning">Webhook secret</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@if (Model.CanManage)
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">API keys for vendors</span>
+            <a class="btn btn-sm btn-primary" asp-action="NewClient"><i class="bi bi-key me-1"></i>New API key</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Name</th><th>Interface</th><th>Key</th><th>Signed requests</th><th>Created</th><th></th></tr></thead>
+                <tbody>
+                @if (Model.Clients.Count == 0) { <tr><td colspan="6" class="text-center text-body-secondary py-4">No API keys yet.</td></tr> }
+                @foreach (var k in Model.Clients)
+                {
+                    <tr class="@(k.IsActive ? "" : "text-body-secondary")">
+                        <td class="fw-semibold">@k.Name @if (!k.IsActive) { <span class="badge text-bg-secondary ms-1">Inactive</span> }</td>
+                        <td>@IntFormat.Kind(k.Kind)</td>
+                        <td><code>@k.KeyPrefix…</code></td>
+                        <td class="small">@(k.RequireSignature ? "Required" : "Not required")@if (k.PreviousSecretValidUntilUtc is { } until) { <span class="d-block text-body-secondary">old secret valid until @IntFormat.When(until)</span> }</td>
+                        <td class="small">@IntFormat.When(k.CreatedAtUtc)</td>
+                        <td class="text-end text-nowrap">
+                            @if (k.IsActive)
+                            {
+                                <form method="post" asp-action="Signature" asp-route-id="@k.Id" asp-route-required="@(!k.RequireSignature)" class="d-inline"><button type="submit" class="btn btn-sm btn-outline-secondary">@(k.RequireSignature ? "Stop requiring signatures" : "Require signatures")</button></form>
+                                <form method="post" asp-action="RotateClientSecret" asp-route-id="@k.Id" class="d-inline" data-pms-confirm="Create a new signing secret? The old one keeps working for 24 hours."><button type="submit" class="btn btn-sm btn-outline-warning">New secret</button></form>
+                                <form method="post" asp-action="DeactivateClient" asp-route-id="@k.Id" class="d-inline" data-pms-confirm="Deactivate this key? The vendor's calls are refused from now on."><button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <details class="small text-body-secondary"><summary>Available adapters</summary>
+        <ul class="mt-2">@foreach (var a in Model.Adapters) { <li><strong>@IntFormat.Kind(a.Kind): @a.Name</strong> (<code>@a.Key</code>) — @a.Description</li> }</ul>
+    </details>
+}
+@section Scripts { <script src="~/js/pages/admin/interfaces.js" asp-append-version="true"></script> }

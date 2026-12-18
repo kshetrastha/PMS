@@ -1,0 +1,31 @@
+@model WindowFormViewModel
+<form method="post" asp-action="Window" asp-route-id="@Model.FolioId" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@(Model.WindowNumber == 0 ? "Add window" : $"Payee of window {Model.WindowNumber}")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="WindowNumber" />
+        <div class="mb-3">
+            <span class="form-label d-block">Who pays</span>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="PayeeType" value="Guest" id="payee-guest" data-pms-payee-type />
+                <label class="form-check-label" for="payee-guest">A guest</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="PayeeType" value="Company" id="payee-company" data-pms-payee-type />
+                <label class="form-check-label" for="payee-company">A company or travel agent</label>
+            </div>
+        </div>
+        <div class="mb-3" data-pms-payee="Guest">
+            <label asp-for="GuestId" class="form-label"></label>
+            <select asp-for="GuestId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("GuestLookup", "Reservations", new { area = "Reservations" })" data-pms-select2-min="2"></select>
+            <span asp-validation-for="GuestId" class="text-danger small"></span>
+        </div>
+        <div class="mb-3" data-pms-payee="Company">
+            <label asp-for="CompanyId" class="form-label"></label>
+            <select asp-for="CompanyId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("CompanyLookup", "Guests", new { area = "Guests" })"></select>
+            <span asp-validation-for="CompanyId" class="text-danger small"></span>
+        </div>
+        <div class="form-text">Use routing rules to send some charges to this window automatically, or transfer lines to it.</div>
+    </div>
+    <partial name="_ModalFooter" model="@(Model.WindowNumber == 0 ? "Add window" : "Change payee")" />
+</form>

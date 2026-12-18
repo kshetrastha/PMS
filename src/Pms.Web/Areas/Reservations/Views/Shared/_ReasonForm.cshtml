@@ -1,0 +1,20 @@
+@model ReasonFormViewModel
+<form method="post" asp-controller="@Model.Controller" asp-action="@Model.Action" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@Model.Title</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Title" /><input type="hidden" asp-for="Info" /><input type="hidden" asp-for="Button" /><input type="hidden" asp-for="ButtonCss" />
+        @if (Model.Info is not null) { <div class="alert alert-info py-2">@Model.Info</div> }
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500"></textarea>
+        <span asp-validation-for="Reason" class="text-danger small"></span>
+        <div class="form-text">Recorded in the reservation history and the audit log.</div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn @Model.ButtonCss">@Model.Button</button>
+    </div>
+</form>

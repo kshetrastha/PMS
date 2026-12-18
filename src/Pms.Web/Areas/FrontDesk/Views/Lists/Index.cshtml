@@ -1,0 +1,50 @@
+@model DeskListViewModel
+@{ ViewData["Title"] = Model.Title; }
+<partial name="_DeskNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@Model.Title</h1>
+    @if (Model.Rights.WalkIn) { <a class="btn btn-primary" asp-controller="WalkIn" asp-action="Index"><i class="bi bi-person-plus me-1"></i>Walk-in</a> }
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end mb-3" data-pms-list-filter="#desk-list" role="search">
+            <div class="col-md-4">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Confirmation no., guest, company, group" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-2">
+                <label for="date" class="form-label small text-body-secondary">Date</label>
+                <input id="date" name="date" type="date" value="@(Model.Date is { } d ? DeskFormat.Iso(d) : "")" class="form-control" />
+            </div>
+            @if (Model.Kind == FrontDeskListKind.Arrivals)
+            {
+                <div class="col-md-2 form-check ms-2 mb-2">
+                    <input class="form-check-input" type="checkbox" id="unassigned" name="unassigned" value="true" checked="@(Model.Unassigned == true)" />
+                    <label class="form-check-label" for="unassigned">Unassigned only</label>
+                </div>
+            }
+            @if (Model.Kind == FrontDeskListKind.NoShows)
+            {
+                <div class="col-md-2">
+                    <label for="pending" class="form-label small text-body-secondary">Show</label>
+                    <select id="pending" name="pending" class="form-select">
+                        <option value="" selected="@(Model.Pending is null)">All</option>
+                        <option value="true" selected="@(Model.Pending == true)">Waiting for the cut-off</option>
+                        <option value="false" selected="@(Model.Pending == false)">Marked no-show</option>
+                    </select>
+                </div>
+            }
+            <div class="col-md-2 form-check ms-2 mb-2">
+                <input class="form-check-input" type="checkbox" id="vip" name="vip" value="true" checked="@(Model.Vip == true)" />
+                <label class="form-check-label" for="vip">VIP only</label>
+            </div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-1"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="desk-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>

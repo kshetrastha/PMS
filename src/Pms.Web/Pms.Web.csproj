@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    API-first: Pms.Web is a UI over Pms.Api. It references ONLY Pms.Contracts (wire DTOs) and talks to the API through
+    typed HttpClients (ApiClients/). Never add a reference to Domain, Application or Infrastructure (architecture test).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Pms.Web</RootNamespace>
+    <UserSecretsId>pms-web-3b9e8a51</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pms.Contracts\Pms.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+    <PackageReference Include="Microsoft.Web.LibraryManager.Build" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+</Project>

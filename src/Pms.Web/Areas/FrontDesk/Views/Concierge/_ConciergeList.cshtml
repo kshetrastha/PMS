@@ -1,0 +1,41 @@
+@using Pms.Contracts.Integrations
+@model ConciergeIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+            <th pms-sort="serviceAt" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">When</th>
+            <th pms-sort="type" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Service</th>
+            <th>Guest</th><th>Details</th><th>Vendor</th><th class="text-end">Price</th>
+            <th pms-sort="status" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Status</th><th></th>
+        </tr></thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="8" class="text-center text-body-secondary py-5">No requests match these filters.</td></tr> }
+        @foreach (var r in list.Items)
+        {
+            <tr>
+                <td class="text-nowrap">@ConciergeFormat.When(r.ServiceAtLocal)</td>
+                <td>@r.Type <span class="d-block small text-body-secondary">@r.Persons pers.</span></td>
+                <td>@r.GuestName <span class="d-block small text-body-secondary">@r.ConfirmationNumber@(r.RoomNumber is null ? "" : $" · room {r.RoomNumber}")</span></td>
+                <td class="small">@r.Details</td>
+                <td class="small">@(r.VendorName ?? "—")@if (r.VendorConfirmation is not null) { <span class="d-block text-body-secondary">ref @r.VendorConfirmation</span> }</td>
+                <td class="text-end text-nowrap">@(r.Price is { } p ? $"{r.CurrencyCode} {p:N2}" : "—")@if (r.PostToFolio) { <span class="d-block small text-body-secondary">to folio</span> }</td>
+                <td><span class="badge @ConciergeFormat.Css(r.Status)">@r.Status</span>@if (r.CancelReason is not null) { <span class="d-block small text-body-secondary">@r.CancelReason</span> }</td>
+                <td class="text-end text-nowrap">
+                    @if (Model.CanManage && r.Status is ConciergeRequestStatus.Requested or ConciergeRequestStatus.Confirmed)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Edit", new { id = r.Id })" data-pms-reload="#concierge-list">Edit</button>
+                        @if (r.Status == ConciergeRequestStatus.Requested) { <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("Confirm", new { id = r.Id })" data-pms-reload="#concierge-list">Confirm</button> }
+                        <form method="post" asp-action="Complete" asp-route-id="@r.Id" class="d-inline" data-pms-confirm="@(r.PostToFolio && r.Price > 0 ? "Complete and charge it to the room folio?" : "Mark as completed?")"><button type="submit" class="btn btn-sm btn-outline-success">Complete</button></form>
+                    }
+                    @if (Model.CanManage && r.Status != ConciergeRequestStatus.Cancelled)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-pms-modal="@Url.Action("Cancel", new { id = r.Id })" data-pms-reload="#concierge-list">Cancel</button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

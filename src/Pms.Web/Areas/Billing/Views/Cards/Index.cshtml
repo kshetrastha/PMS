@@ -1,0 +1,10 @@
+@model CardsViewModel
+@{ ViewData["Title"] = "Cards on file"; }
+<partial name="_BillingNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-credit-card me-2"></i>Cards on file</h1>
+    @if (Model.CanPost) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Add", new { reservationId = Model.ReservationId, guestId = Model.GuestId })" data-pms-reload="#cards"><i class="bi bi-plus-lg me-1"></i>Add card</button> }
+</div>
+@if (Model.ReservationId is { } rid) { <p><a asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@rid"><i class="bi bi-arrow-left me-1"></i>Back to the reservation</a></p> }
+<div id="cards" data-pms-list><partial name="_Cards" model="Model" /></div>
+@section Scripts { <script src="~/js/pages/billing/billing.js" asp-append-version="true"></script> }

@@ -1,0 +1,14 @@
+@inject Pms.Web.Auth.WebSession Session
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var financial = await Session.HasPermissionAsync(Pms.Contracts.Security.Permissions.Reports.Financial);
+    var audit = await Session.HasPermissionAsync(Pms.Contracts.Security.Permissions.Reports.NightAuditRun);
+    var shifts = await Session.HasPermissionAsync(Pms.Contracts.Security.Permissions.Reports.ShiftsOperate);
+    string Active(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<ul class="nav nav-pills mb-3 small">
+    @if (financial) { <li class="nav-item"><a class="nav-link @Active("Home")" asp-area="Reports" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer me-1"></i>Dashboard</a></li> }
+    <li class="nav-item"><a class="nav-link @Active("Centre")" asp-area="Reports" asp-controller="Centre" asp-action="Index"><i class="bi bi-file-earmark-bar-graph me-1"></i>Reports</a></li>
+    @if (audit) { <li class="nav-item"><a class="nav-link @Active("NightAudit")" asp-area="Reports" asp-controller="NightAudit" asp-action="Index"><i class="bi bi-moon me-1"></i>Night audit</a></li> }
+    @if (shifts) { <li class="nav-item"><a class="nav-link @Active("Shifts")" asp-area="Reports" asp-controller="Shifts" asp-action="Index"><i class="bi bi-cash-coin me-1"></i>My shift</a></li> }
+</ul>

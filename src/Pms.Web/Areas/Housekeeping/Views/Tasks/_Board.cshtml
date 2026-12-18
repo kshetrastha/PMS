@@ -1,0 +1,50 @@
+@model TaskBoardViewModel
+<div class="small text-body-secondary mb-2">@Model.Open open · @Model.Done done</div>
+<div class="d-flex gap-3 overflow-auto pb-2">
+    @foreach (var col in Model.Columns)
+    {
+        <section class="card flex-shrink-0" style="width:17rem" aria-label="@col.Name">
+            <div class="card-header d-flex justify-content-between align-items-center py-2">
+                <span class="fw-semibold">@col.Name</span>
+                <span class="small text-body-secondary">@col.Count open · @col.Minutes min</span>
+            </div>
+            <div class="card-body p-2 d-flex flex-column gap-2 pms-task-column" style="min-height:6rem" data-pms-attendant="@(col.AttendantId?.ToString() ?? "")">
+                @foreach (var t in col.Tasks)
+                {
+                    <div class="card @(t.Open ? "" : "opacity-50") pms-task" data-pms-task="@t.Id" data-pms-open="@(t.Open ? "true" : "false")">
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold">@t.Room <span class="badge @t.RoomCodeClass">@t.RoomCode</span></span>
+                                <span class="badge @t.PriorityClass">@t.Priority</span>
+                            </div>
+                            <div class="small">@t.TypeLabel · @t.Minutes min · @t.StatusLabel</div>
+                            @if (t.Arrival) { <div class="small text-danger"><i class="bi bi-box-arrow-in-right me-1"></i>Arrival @(t.Eta is null ? "" : $"ETA {t.Eta}") @(t.Vip ? "· VIP" : "")</div> }
+                            @if (t.GuestInRoom) { <div class="small text-body-secondary"><i class="bi bi-person-fill me-1"></i>Guest in room</div> }
+                            @if (t.Notes is not null) { <div class="small text-body-secondary text-truncate" title="@t.Notes">@t.Notes</div> }
+                            @if (t.Open && Model.IsToday)
+                            {
+                                <div class="dropdown mt-1">
+                                    <button type="button" class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false">Change</button>
+                                    <ul class="dropdown-menu">
+                                        @foreach (var p in Enum.GetValues<TaskPriority>().Where(p => p != t.Priority))
+                                        {
+                                            <li>
+                                                <form method="post" asp-action="Priority"><input type="hidden" name="taskId" value="@t.Id" /><input type="hidden" name="priority" value="@p" />
+                                                    <button type="submit" class="dropdown-item">Priority @p</button></form>
+                                            </li>
+                                        }
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li>
+                                            <form method="post" asp-action="Cancel" data-pms-confirm="Cancel the task for room @t.Room?"><input type="hidden" name="taskId" value="@t.Id" />
+                                                <button type="submit" class="dropdown-item text-danger">Cancel task</button></form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>

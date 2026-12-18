@@ -1,0 +1,37 @@
+@model InvoiceIndexViewModel
+@{ ViewData["Title"] = "Invoices"; }
+<partial name="_BillingNav" />
+<h1 class="h3 mb-3"><i class="bi bi-receipt me-2"></i>Invoices and credit notes</h1>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#invoices-list" role="search">
+            <div class="col-md-4">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Number, payee, confirmation no." data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-3">
+                <label for="type" class="form-label small text-body-secondary">Type</label>
+                <select id="type" name="type" class="form-select" asp-items="Model.TypeOptions"></select>
+            </div>
+            <div class="col-md-2">
+                <label for="from" class="form-label small text-body-secondary">Issued from</label>
+                <input id="from" name="from" type="date" class="form-control" value="@(Model.From is { } f ? BillFormat.Iso(f) : "")" />
+            </div>
+            <div class="col-md-2">
+                <label for="to" class="form-label small text-body-secondary">Issued to</label>
+                <input id="to" name="to" type="date" class="form-control" value="@(Model.To is { } t ? BillFormat.Iso(t) : "")" />
+            </div>
+            @foreach (var key in new[] { "folioId", "reservationId" })
+            {
+                if (Model.List.Filters.TryGetValue(key, out var v) && v is not null) { <input type="hidden" name="@key" value="@v" /> }
+            }
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-1"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="invoices-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>

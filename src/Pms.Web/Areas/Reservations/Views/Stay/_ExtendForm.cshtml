@@ -1,0 +1,43 @@
+@model ExtendFormViewModel
+<form method="post" asp-controller="Stay" asp-action="Extend" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">Extend the stay</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="CurrentDeparture" /><input type="hidden" asp-for="Preview" value="false" />
+        <p class="small text-body-secondary">Departure now: @Model.CurrentDeparture</p>
+        <div class="row g-2 mb-3">
+            <div class="col-md-6"><label asp-for="NewDeparture" class="form-label"></label><input asp-for="NewDeparture" type="date" class="form-control" />
+                <span asp-validation-for="NewDeparture" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="RatePlanId" class="form-label"></label>
+                <select asp-for="RatePlanId" asp-items="Model.RatePlans" class="form-select"><option value="">Same as the last night</option></select></div>
+        </div>
+        @if (Model.Quote is { } q)
+        {
+            <div class="alert @(q.Available ? "alert-info" : "alert-warning") small">
+                <div class="fw-semibold">@q.Nights: @q.Extra (new total @q.NewTotal)</div>
+                @if (q.TopUp is not null) { <div>Deposit top-up asked: @q.TopUp</div> }
+                @foreach (var p in q.Problems) { <div class="text-danger">@p</div> }
+                <details class="mt-1"><summary>Nights</summary>@foreach (var l in q.Lines) { <div>@l</div> }</details>
+            </div>
+        }
+        <div class="mb-3"><label asp-for="Reason" class="form-label"></label>
+            <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500"></textarea><span asp-validation-for="Reason" class="text-danger small"></span></div>
+        <div class="row g-2 mb-2">
+            <div class="col-md-4"><label asp-for="PaymentMethod" class="form-label"></label>
+                <select asp-for="PaymentMethod" class="form-select">
+                    <option value="">No payment now</option>
+                    <option value="Cash" selected="@(Model.PaymentMethod == Pms.Contracts.Billing.PaymentMethod.Cash)">Cash</option>
+                    <option value="BankTransfer" selected="@(Model.PaymentMethod == Pms.Contracts.Billing.PaymentMethod.BankTransfer)">Bank transfer</option>
+                </select></div>
+            <div class="col-md-4"><label asp-for="PaymentAmount" class="form-label"></label><input asp-for="PaymentAmount" class="form-control" /><span asp-validation-for="PaymentAmount" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="PaymentReference" class="form-label"></label><input asp-for="PaymentReference" class="form-control" maxlength="100" /></div>
+        </div>
+        <div class="form-text mb-2">Card payments are taken on the folio page.</div>
+        @if (Model.CanOverbook) { <div class="form-check"><input asp-for="Overbook" class="form-check-input" /><label asp-for="Overbook" class="form-check-label"></label></div> }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-outline-primary" data-pms-set-field="Preview" data-pms-set-value="true">Check price and availability</button>
+        <button type="submit" class="btn btn-primary" data-pms-set-field="Preview" data-pms-set-value="false">Extend</button>
+    </div>
+</form>

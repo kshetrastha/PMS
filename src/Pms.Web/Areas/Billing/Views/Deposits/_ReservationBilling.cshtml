@@ -1,0 +1,84 @@
+@using Pms.Web.Areas.Billing.Models
+@model ReservationBillingViewModel
+<div class="card mb-3" id="reservation-billing">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-wallet2 me-1"></i>Deposits and folio</span>
+        <a class="btn btn-sm btn-outline-secondary ms-auto me-2" href="@Url.Action("Index", "Cards", new { area = "Billing", reservationId = Model.ReservationId })"><i class="bi bi-credit-card me-1"></i>Cards on file</a>
+        @if (Model.CanTake)
+        {
+            <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("Take", "Deposits", new { area = "Billing", reservationId = Model.ReservationId })" data-pms-reload-page="true">
+                <i class="bi bi-plus-lg me-1"></i>Take deposit
+            </button>
+        }
+    </div>
+    <div class="card-body small">
+        <dl class="row mb-2">
+            <dt class="col-6 fw-normal text-body-secondary">Required</dt>
+            <dd class="col-6 text-end mb-1">@Model.Required@(Model.DueDate is null ? "" : $" by {Model.DueDate}")</dd>
+            <dt class="col-6 fw-normal text-body-secondary">Held</dt>
+            <dd class="col-6 text-end mb-1 fw-semibold" data-testid="deposit-held">@Model.Held</dd>
+            <dt class="col-6 fw-normal text-body-secondary">Moved to folio</dt>
+            <dd class="col-6 text-end mb-0">@Model.Applied</dd>
+        </dl>
+        @if (Model.Outstanding) { <div class="text-warning-emphasis mb-2"><i class="bi bi-exclamation-triangle me-1"></i>The required deposit is not fully paid.</div> }
+
+        @if (Model.Entries.Count > 0)
+        {
+            <ul class="list-group list-group-flush mb-2">
+                @foreach (var e in Model.Entries)
+                {
+                    <li class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <span class="badge @e.KindCss">@e.Kind</span> <span class="fw-semibold">@e.Amount</span> @e.Method
+                                <div class="text-body-secondary">@e.Date@(e.PostedBy is null ? "" : $" · {e.PostedBy}")@(e.Card is null ? "" : $" · {e.Card}")@(e.Reference is null ? "" : $" · {e.Reference}")</div>
+                                @if (e.Reason is not null) { <div class="fst-italic">@e.Reason</div> }
+                            </div>
+                            <div class="text-nowrap">
+                                @if (e.CanRefund && Model.CanRefund)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Refund", "Deposits", new { area = "Billing", reservationId = Model.ReservationId, entryId = e.Id, refundable = e.Refundable })" data-pms-reload-page="true">Refund</button>
+                                }
+                                @if (e.CanVoid && Model.CanVoid)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-pms-modal="@Url.Action("Void", "Deposits", new { area = "Billing", reservationId = Model.ReservationId, entryId = e.Id })" data-pms-reload-page="true">Void</button>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-body-secondary mb-2">No deposit taken.</p>
+        }
+
+        @if (Model.CanApply)
+        {
+            <form method="post" asp-area="Billing" asp-controller="Deposits" asp-action="Apply" asp-route-reservationId="@Model.ReservationId" class="mb-2"
+                  data-pms-confirm="Move the held deposit to the folio?">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Move deposit to folio</button>
+            </form>
+        }
+
+        <hr class="my-2" />
+        @foreach (var f in Model.Folios)
+        {
+            <div class="d-flex justify-content-between">
+                <a asp-area="Billing" asp-controller="Folios" asp-action="Details" asp-route-id="@f.Id"><i class="bi bi-journal-text me-1"></i>Folio @f.Number</a>
+                <span>@f.Status · <span class="fw-semibold">@f.Balance</span></span>
+            </div>
+        }
+        @if (Model.Folios.Count == 0)
+        {
+            <div class="text-body-secondary">No folio yet; it opens at check-in.</div>
+            @if (Model.CanOpenFolio)
+            {
+                <form method="post" asp-area="Billing" asp-controller="Folios" asp-action="OpenForReservation" asp-route-reservationId="@Model.ReservationId" class="mt-2">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Open folio</button>
+                </form>
+            }
+        }
+    </div>
+</div>

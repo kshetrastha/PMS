@@ -1,0 +1,23 @@
+@model AllowanceFormViewModel
+<form method="post" asp-action="Allowance" asp-route-id="@Model.FolioId" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@("Post allowance")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="alert alert-info py-2 small">A goodwill credit. To correct a specific charge, use Adjust on that line instead.</div>
+        <div class="row g-2 mb-3">
+            <div class="col-6">
+                <label asp-for="WindowNumber" class="form-label">Window</label>
+                <select asp-for="WindowNumber" class="form-select" asp-items="Model.Windows"></select>
+            </div>
+            <div class="col-6">
+                <label asp-for="Amount" class="form-label"></label>
+                <input asp-for="Amount" class="form-control" type="number" step="0.01" min="0.01" />
+                <span asp-validation-for="Amount" class="text-danger small"></span>
+            </div>
+        </div>
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500"></textarea>
+        <span asp-validation-for="Reason" class="text-danger small"></span>
+    </div>
+    <partial name="_ModalFooter" model="@("Post allowance")" />
+</form>

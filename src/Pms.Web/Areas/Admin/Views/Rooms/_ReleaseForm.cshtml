@@ -1,0 +1,23 @@
+@using Pms.Web.Areas.Admin.Models
+@model ReleaseStatusFormViewModel
+<form method="post" asp-area="Admin" asp-controller="Rooms" asp-action="Release" asp-route-id="@Model.RoomId" asp-route-periodId="@Model.PeriodId"
+      data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Put room @Model.RoomNumber back in service</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="RoomNumber" />
+        <input type="hidden" asp-for="Summary" />
+        <p>@Model.Summary</p>
+        <p class="small text-body-secondary">The room is in service again from today's business date. A period that has not started yet is withdrawn.</p>
+        <label asp-for="Note" class="form-label">Note (optional)</label>
+        <textarea asp-for="Note" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Note" class="text-danger small"></span>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-success">Back in service</button>
+    </div>
+</form>

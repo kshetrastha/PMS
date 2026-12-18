@@ -1,0 +1,54 @@
+@model TaxFormViewModel
+<form method="post" asp-area="Rates" asp-controller="Taxes" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New tax or charge" : $"Edit {Model.Code}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <input type="hidden" asp-for="CurrencyCode" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control text-uppercase" autocomplete="off" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Type" class="form-label"></label><select asp-for="Type" asp-items="Model.TypeOptions" class="form-select" id="tax-type"></select></div>
+            <div class="col-md-6" data-pms-show-when="#tax-type" data-pms-show-values="Percentage">
+                <label asp-for="Rate" class="form-label"></label><input asp-for="Rate" class="form-control" step="0.0001" min="0" max="100" /><span asp-validation-for="Rate" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6" data-pms-show-when="#tax-type" data-pms-show-values="FixedPerRoomPerNight,FixedPerStay">
+                <label asp-for="Amount" class="form-label">Amount @(string.IsNullOrEmpty(Model.CurrencyCode) ? "(property currency)" : $"({Model.CurrencyCode})")</label>
+                <input asp-for="Amount" class="form-control" step="0.01" min="0" /><span asp-validation-for="Amount" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6"><label asp-for="EffectiveFrom" class="form-label"></label><input asp-for="EffectiveFrom" type="date" class="form-control" /><span asp-validation-for="EffectiveFrom" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="EffectiveTo" class="form-label"></label><input asp-for="EffectiveTo" type="date" class="form-control" /><span asp-validation-for="EffectiveTo" class="text-danger small"></span></div>
+            <div class="col-12">
+                <label class="form-label d-block">Applies to</label>
+                @foreach (var o in Model.CategoryOptions)
+                {
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" id="AppliesTo-@o.Value" name="AppliesTo" value="@o.Value" checked="@o.Selected" />
+                        <label class="form-check-label" for="AppliesTo-@o.Value">@o.Text</label>
+                    </div>
+                }
+                <span asp-validation-for="AppliesTo" class="text-danger small d-block"></span>
+            </div>
+            <div class="col-md-4"><label asp-for="CalculationOrder" class="form-label"></label><input asp-for="CalculationOrder" class="form-control" min="0" /><span asp-validation-for="CalculationOrder" class="text-danger small"></span></div>
+            <div class="col-md-8"><label asp-for="RevenueAccountCode" class="form-label"></label><input asp-for="RevenueAccountCode" class="form-control" /></div>
+            <div class="col-12">
+                <div class="form-check form-switch"><input asp-for="CompoundOnPriorTaxes" class="form-check-input" /><label asp-for="CompoundOnPriorTaxes" class="form-check-label"></label></div>
+                <div class="form-check form-switch"><input asp-for="IsInclusive" class="form-check-input" /><label asp-for="IsInclusive" class="form-check-label"></label></div>
+                <div class="form-text">Turn "included" off for taxes that are always charged on top, such as tourism tax.</div>
+            </div>
+            <div class="col-md-6"><label asp-for="ExemptionKind" class="form-label"></label><select asp-for="ExemptionKind" asp-items="Model.ExemptionOptions" class="form-select" id="tax-exemption"></select></div>
+            <div class="col-md-6" data-pms-show-when="#tax-exemption" data-pms-show-values="NationalityIn,NationalityNotIn">
+                <label asp-for="ExemptionCountries" class="form-label"></label><input asp-for="ExemptionCountries" class="form-control text-uppercase" placeholder="MY" />
+                <span asp-validation-for="ExemptionCountries" class="text-danger small"></span>
+            </div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+            }
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

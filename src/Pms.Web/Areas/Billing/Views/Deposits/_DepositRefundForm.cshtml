@@ -1,0 +1,18 @@
+@model DepositRefundFormViewModel
+<form method="post" asp-controller="Deposits" asp-action="Refund" asp-route-reservationId="@Model.ReservationId" asp-route-entryId="@Model.EntryId" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@("Refund deposit")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Info" />
+        @if (Model.Info is not null) { <div class="alert alert-info py-2 small">@Model.Info</div> }
+        <div class="mb-3">
+            <label asp-for="Amount" class="form-label"></label>
+            <input asp-for="Amount" class="form-control" type="number" step="0.01" min="0.01" />
+            <span asp-validation-for="Amount" class="text-danger small"></span>
+        </div>
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500"></textarea>
+        <span asp-validation-for="Reason" class="text-danger small"></span>
+    </div>
+    <partial name="_ModalFooter" model="@("Refund")" />
+</form>

@@ -1,0 +1,23 @@
+# Build context for docker/Dockerfile.api and docker/Dockerfile.web (repository root).
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+.git/
+.claude/
+.tmp-build/
+TestResults/
+docs/
+tests/
+backups/
+**/App_Data/
+src/Pms.Web/wwwroot/lib/
+# Never send secrets into an image: development settings and local overrides stay out.
+src/Pms.Api/appsettings.json
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/testsettings.json
+.env
+.env.*

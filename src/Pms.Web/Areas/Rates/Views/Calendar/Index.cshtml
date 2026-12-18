@@ -1,0 +1,112 @@
+@model RateCalendarViewModel
+@{ ViewData["Title"] = "Rate calendar"; }
+<partial name="_RatesNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-calendar3 me-2"></i>Rate calendar @if (Model.PlanCode is not null) { <span class="text-body-secondary fs-5">@Model.PlanCode · @Model.CurrencyCode</span> }</h1>
+    @if (Model.CanUpdate && Model.RatePlanId is { } planId)
+    {
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary" data-pms-modal="@Url.Action("Override", new { ratePlanId = planId, date = Model.From.ToString("yyyy-MM-dd") })" data-pms-reload-page="true">
+                <i class="bi bi-pencil-square me-1"></i>Bulk override
+            </button>
+            <button type="button" class="btn btn-outline-primary" data-pms-modal="@Url.Action("Restrictions", new { ratePlanId = planId, date = Model.From.ToString("yyyy-MM-dd") })" data-pms-reload-page="true">
+                <i class="bi bi-sign-stop me-1"></i>Restrictions
+            </button>
+        </div>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4">
+        <label for="ratePlanId" class="form-label small text-body-secondary">Rate plan</label>
+        <select id="ratePlanId" name="ratePlanId" class="form-select" asp-items="Model.PlanOptions" data-pms-autosubmit></select>
+    </div>
+    <div class="col-md-3">
+        <label for="from" class="form-label small text-body-secondary">From</label>
+        <input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-md-2">
+        <label for="days" class="form-label small text-body-secondary">Days</label>
+        <select id="days" name="days" class="form-select" data-pms-autosubmit>
+            @foreach (var d in new[] { 7, 14, 21, 31 }) { <option value="@d" selected="@(d == Model.Days)">@d</option> }
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-secondary">Show</button>
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-ratePlanId="@Model.RatePlanId" asp-route-from="@Model.Previous.ToString("yyyy-MM-dd")" asp-route-days="@Model.Days" aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-ratePlanId="@Model.RatePlanId" asp-route-from="@Model.Next.ToString("yyyy-MM-dd")" asp-route-days="@Model.Days" aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+    </div>
+</form>
+
+@if (Model.RatePlanId is null)
+{
+    <div class="alert alert-info">There are no active rate plans yet. <a asp-controller="RatePlans" asp-action="Index">Create one</a> first.</div>
+}
+else if (Model.Rows.Count == 0)
+{
+    <div class="alert alert-info">This rate plan sells no room types.</div>
+}
+else
+{
+    @if (Model.IsDerived)
+    {
+        <div class="alert alert-light border small">This plan derives its prices from its parent. Overrides set here replace the derived price for that night.</div>
+    }
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle text-center mb-0 pms-rate-grid" id="rate-calendar">
+                <thead class="table-light">
+                <tr>
+                    <th class="text-start" scope="col">Room type</th>
+                    @foreach (var d in Model.Dates)
+                    {
+                        var weekend = d.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday;
+                        <th scope="col" class="small @(weekend ? "bg-warning-subtle" : "")">@d.ToString("ddd")<br />@d.ToString("d MMM")</th>
+                    }
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <th scope="row" class="text-start text-nowrap">@row.Code<div class="small fw-normal text-body-secondary">floor @row.MinimumRate</div></th>
+                        @foreach (var c in row.Cells)
+                        {
+                            var css = c.StopSell ? "table-danger" : c.IsOverride ? "table-info" : c.SeasonName is not null ? "table-success" : "";
+                            var date = c.Date.ToString("yyyy-MM-dd");
+                            <td class="@css p-1" title="@c.Title">
+                                @if (Model.CanUpdate)
+                                {
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold text-body"
+                                            data-pms-modal="@Url.Action("Override", new { ratePlanId = Model.RatePlanId, roomTypeId = row.RoomTypeId, date })" data-pms-reload-page="true"
+                                            aria-label="Override @row.Code on @date">@c.Price</button>
+                                }
+                                else { <span class="fw-semibold">@c.Price</span> }
+                                <div class="small lh-1">
+                                    @if (c.IsOverride) { <i class="bi bi-pin-angle-fill text-info" title="Override"></i> }
+                                    @if (c.Dynamic) { <i class="bi bi-graph-up-arrow text-primary" title="Dynamic adjustment"></i> }
+                                    @if (c.FloorApplied) { <i class="bi bi-arrow-bar-up text-warning" title="Raised to the floor"></i> }
+                                    @foreach (var b in c.Badges) { <span class="badge text-bg-secondary fw-normal">@b</span> }
+                                    @if (Model.CanUpdate)
+                                    {
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-body-secondary" title="Restrictions"
+                                                data-pms-modal="@Url.Action("Restrictions", new { ratePlanId = Model.RatePlanId, roomTypeId = row.RoomTypeId, date })" data-pms-reload-page="true"
+                                                aria-label="Restrictions for @row.Code on @date"><i class="bi bi-sliders2"></i></button>
+                                    }
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer small text-body-secondary">
+            Prices per night at base occupancy, before taxes.
+            <span class="badge table-success border text-body">season</span>
+            <span class="badge table-info border text-body">override</span>
+            <span class="badge table-danger border text-body">stop sell</span>
+            <i class="bi bi-graph-up-arrow ms-2"></i> dynamic · <i class="bi bi-arrow-bar-up"></i> floor
+        </div>
+    </div>
+}

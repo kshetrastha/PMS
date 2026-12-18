@@ -1,0 +1,30 @@
+@model OutletsIndexViewModel
+@{ ViewData["Title"] = "POS outlets"; }
+<partial name="_BillingNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-shop me-2"></i>POS outlets</h1>
+    @if (Model.CanSetup) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload-page="true"><i class="bi bi-plus-lg me-1"></i>New outlet</button> }
+</div>
+<p class="text-body-secondary small">Each outlet's checks post to the guest's room folio, split by item category into the transaction codes below. The POS uses an API key from Administration › Interfaces.</p>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Code</th><th>Name</th><th>Default code</th><th>Per category</th><th>Amounts</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Outlets.Count == 0) { <tr><td colspan="6" class="text-center text-body-secondary py-5">No outlets yet.</td></tr> }
+            @foreach (var o in Model.Outlets)
+            {
+                <tr class="@(o.IsActive ? "" : "text-body-secondary")">
+                    <td class="fw-semibold">@o.Code</td>
+                    <td>@o.Name @if (!o.IsActive) { <span class="badge text-bg-secondary ms-1">Inactive</span> }</td>
+                    <td>@o.DefaultCode</td>
+                    <td class="small">@(string.IsNullOrEmpty(o.Mappings) ? "All to the default" : o.Mappings)</td>
+                    <td class="small">@(o.AmountsIncludeTax ? "Include tax" : "Before tax")</td>
+                    <td class="text-end">@if (Model.CanSetup) { <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Edit", new { id = o.Id })" data-pms-reload-page="true">Edit</button> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/billing/billing.js" asp-append-version="true"></script> }

@@ -1,0 +1,45 @@
+@model SetupIndexViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var isCompanies = ViewContext.RouteData.Values["controller"]?.ToString() == "Companies";
+    var typeOptions = GuestFormat.Options(ViewData["Type"] as CompanyType?, includeBlank: true, blank: "All");
+}
+<partial name="_GuestsNav" />
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="h3 mb-0"><i class="bi @Model.Icon me-2"></i>@Model.Title</h1>
+    @if (Model.CanManage)
+    {
+        <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#@Model.ListId">
+            <i class="bi bi-plus-lg me-1"></i>@Model.NewLabel
+        </button>
+    }
+</div>
+@if (Model.Intro is not null) { <p class="text-body-secondary small mb-4">@Model.Intro</p> }
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#@Model.ListId" role="search">
+            <div class="col-md-5">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Code or name" data-pms-search autocomplete="off" />
+            </div>
+            @if (isCompanies)
+            {
+                <div class="col-md-2">
+                    <label for="type" class="form-label small text-body-secondary">Type</label>
+                    <select id="type" name="type" class="form-select" asp-items="@typeOptions"></select>
+                </div>
+            }
+            <div class="col-md-3"><partial name="_ActiveFilter" model="Model.IsActive" /></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="@Model.ListId" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_SetupList" model="Model" />
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/guests/guests.js" asp-append-version="true"></script>
+}

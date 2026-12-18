@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+# Pms.Api: the backend. Build from the repository root:
+#   docker build -f docker/Dockerfile.api -t pms-api .
+# Runs as the non-root "app" user on port 8080, on Debian (bookworm) with time-zone data for property time zones.
+# The same image runs the release job: `dotnet Pms.Api.dll --migrate` applies migrations (owner role) and seeds, then exits.
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY src/Pms.Domain/Pms.Domain.csproj src/Pms.Domain/
+COPY src/Pms.Contracts/Pms.Contracts.csproj src/Pms.Contracts/
+COPY src/Pms.Application/Pms.Application.csproj src/Pms.Application/
+COPY src/Pms.Infrastructure/Pms.Infrastructure.csproj src/Pms.Infrastructure/
+COPY src/Pms.Api/Pms.Api.csproj src/Pms.Api/
+RUN dotnet restore src/Pms.Api/Pms.Api.csproj
+COPY src/ src/
+RUN dotnet publish src/Pms.Api/Pms.Api.csproj -c Release -o /app --no-restore -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+# tzdata: property time zones (Asia/Kuala_Lumpur, Europe/London …) must resolve; an unknown zone is an error, never UTC.
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /data/blobs && chown -R $APP_UID /data
+WORKDIR /app
+COPY --from=build /app ./
+# The repository's appsettings.json is for development: replace it so no development secret ships in the image.
+COPY docker/appsettings.api.json ./appsettings.json
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_HTTP_PORTS=8080 \
+    DOTNET_RUNNING_IN_CONTAINER=true \
+    Storage__IdDocumentsPath=/data/blobs
+USER $APP_UID
+EXPOSE 8080
+VOLUME ["/data/blobs"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["dotnet", "Pms.Api.dll", "--healthcheck"]
+ENTRYPOINT ["dotnet", "Pms.Api.dll"]

@@ -1,0 +1,40 @@
+@model ShiftListViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead><tr>
+            <th pms-sort="openedAt" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Opened</th>
+            <th>User</th><th>Shift</th>
+            <th class="text-end">Expected</th><th class="text-end">Counted</th>
+            <th class="text-end" pms-sort="variance" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Difference</th>
+            <th pms-sort="status" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Status</th>
+            <th></th>
+        </tr></thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr><td colspan="8" class="text-center text-body-secondary py-5"><i class="bi bi-cash-stack fs-2 d-block mb-2"></i>No shifts match.</td></tr>
+        }
+        @foreach (var s in list.Items)
+        {
+            <tr>
+                <td class="small text-nowrap"><time data-pms-local-time datetime="@RptFormat.Iso(s.OpenedAtUtc)">@RptFormat.Utc(s.OpenedAtUtc)</time></td>
+                <td>@s.UserName</td>
+                <td class="small">@s.Kind</td>
+                <td class="text-end">@(s.ExpectedCash is { } e ? RptFormat.Money(e) : "–")</td>
+                <td class="text-end">@(s.CountedCash is { } c ? RptFormat.Money(c) : "–")</td>
+                <td class="text-end @(s.NeedsSignOff ? "text-danger fw-semibold" : "")">@(s.Variance is { } v ? RptFormat.Signed(v) : "–")
+                    @if (!string.IsNullOrEmpty(s.VarianceReason)) { <div class="small text-body-secondary fw-normal">@s.VarianceReason</div> }</td>
+                <td class="small">@s.StatusText@(s.SignedOffBy is null ? "" : " by " + s.SignedOffBy)</td>
+                <td class="text-end">
+                    @if (s.Status == ShiftStatus.Closed && s.NeedsSignOff)
+                    {
+                        <form method="post" asp-action="SignOff" asp-route-id="@s.Id"><button type="submit" class="btn btn-sm btn-outline-primary">Sign off</button></form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

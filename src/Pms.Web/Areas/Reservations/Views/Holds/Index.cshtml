@@ -1,0 +1,18 @@
+@model HoldIndexViewModel
+@{ ViewData["Title"] = "Holds"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-hourglass-split me-2"></i>Holds</h1>
+    @if (Model.CanHold) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#holds-list"><i class="bi bi-plus-lg me-1"></i>Hold rooms</button> }
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#holds-list" role="search">
+            <div class="col-md-5"><label for="search" class="form-label small text-body-secondary">Search</label><input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Reason" data-pms-search autocomplete="off" /></div>
+            <div class="col-md-3"><label for="status" class="form-label small text-body-secondary">Status</label><select id="status" name="status" class="form-select" asp-items="Model.StatusOptions"></select></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="holds-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_List" model="Model" /></div>
+    </div>
+</div>

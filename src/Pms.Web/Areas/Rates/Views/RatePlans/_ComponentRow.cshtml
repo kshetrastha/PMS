@@ -1,0 +1,27 @@
+@model (string Index, ComponentRow Row)
+@{
+    var p = $"Components[{Model.Index}]";
+    var id = $"Components_{Model.Index}_";
+    var r = Model.Row;
+}
+<tr data-pms-row>
+    <td><input name="@(p).Name" id="@(id)Name" value="@r.Name" class="form-control form-control-sm" maxlength="64" aria-label="Component name" data-pms-package-input /></td>
+    <td>
+        <select name="@(p).Category" id="@(id)Category" class="form-select form-select-sm" aria-label="Category" data-pms-package-input>
+            @foreach (var o in ComponentRow.Categories(r.Category)) { <option value="@o.Value" selected="@o.Selected">@o.Text</option> }
+        </select>
+    </td>
+    <td><input name="@(p).Value" id="@(id)Value" value="@RateFormat.Number(r.Value)" type="number" step="0.01" min="0" class="form-control form-control-sm text-end" aria-label="Value" data-pms-package-input /></td>
+    <td>
+        <select name="@(p).ValueType" id="@(id)ValueType" class="form-select form-select-sm" aria-label="Value type" data-pms-package-input>
+            @foreach (var o in RateFormat.Options(r.ValueType)) { <option value="@o.Value" selected="@o.Selected">@o.Text</option> }
+        </select>
+    </td>
+    <td>
+        <select name="@(p).Frequency" id="@(id)Frequency" class="form-select form-select-sm" aria-label="Posting frequency" data-pms-package-input>
+            @foreach (var o in RateFormat.Options(r.Frequency)) { <option value="@o.Value" selected="@o.Selected">@o.Text</option> }
+        </select>
+    </td>
+    <td><input name="@(p).RevenueAccountCode" id="@(id)RevenueAccountCode" value="@r.RevenueAccountCode" class="form-control form-control-sm" maxlength="32" aria-label="Revenue account" /></td>
+    <td><button type="button" class="btn btn-sm btn-outline-danger" data-pms-remove-row aria-label="Remove component"><i class="bi bi-x-lg"></i></button></td>
+</tr>

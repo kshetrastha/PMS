@@ -1,0 +1,23 @@
+@model CheckedOutViewModel
+@{ ViewData["Title"] = "Checked out"; }
+<partial name="_DeskNav" />
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-2"></i>
+        <h1 class="h4">Checked out</h1>
+        @if (Model.Invoices.Count > 0)
+        {
+            <p class="text-body-secondary">Invoices issued:</p>
+            <div class="d-flex justify-content-center flex-wrap gap-2 mb-3">
+                @foreach (var (id, number) in Model.Invoices)
+                {
+                    <a class="btn btn-outline-primary" asp-area="Billing" asp-controller="Invoices" asp-action="Pdf" asp-route-id="@id" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1"></i>@number</a>
+                }
+            </div>
+        }
+        <div class="d-flex justify-content-center gap-2">
+            <a class="btn btn-outline-secondary" asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@Model.Id">Reservation</a>
+            <a class="btn btn-outline-secondary" asp-controller="Lists" asp-action="Departures">Departures</a>
+        </div>
+    </div>
+</div>

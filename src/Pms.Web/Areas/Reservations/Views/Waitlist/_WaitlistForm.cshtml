@@ -1,0 +1,21 @@
+@model WaitlistFormViewModel
+<form method="post" asp-controller="Waitlist" asp-action="Create" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">Add waitlist request</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Arrival" class="form-label"></label><input asp-for="Arrival" type="date" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="Departure" class="form-label"></label><input asp-for="Departure" type="date" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="RoomTypeId" class="form-label"></label><select asp-for="RoomTypeId" asp-items="Model.RoomTypeOptions" class="form-select"></select></div>
+            <div class="col-md-2"><label asp-for="Rooms" class="form-label"></label><input asp-for="Rooms" type="number" class="form-control" /></div>
+            <div class="col-md-2"><label asp-for="Adults" class="form-label"></label><input asp-for="Adults" type="number" class="form-control" /></div>
+            <div class="col-md-2"><label asp-for="Children" class="form-label"></label><input asp-for="Children" type="number" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="ContactName" class="form-label"></label><input asp-for="ContactName" class="form-control" /><span asp-validation-for="ContactName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" type="tel" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" type="email" class="form-control" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Notes" class="form-label"></label><input asp-for="Notes" class="form-control" /></div>
+            <div class="col-12"><div class="form-check"><input asp-for="RecordDenial" class="form-check-input" /><label asp-for="RecordDenial" class="form-check-label"></label></div></div>
+        </div>
+    </div>
+    <partial name="_ModalFooter" model="@("Add")" />
+</form>

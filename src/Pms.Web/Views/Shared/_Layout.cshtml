@@ -1,0 +1,66 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var requestToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="request-verification-token" content="@requestToken" />
+    <meta name="login-url" content="@Url.Action("Login", "Account", new { area = "" })" />
+    <title>@ViewData["Title"] · PMS</title>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" />
+    <link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+<a class="pms-skip-link" href="#main">Skip to content</a>
+<div class="pms-shell d-flex">
+    <nav class="pms-sidebar offcanvas-lg offcanvas-start" id="pms-sidebar" tabindex="-1" aria-label="Main navigation">
+        <div class="offcanvas-body">
+            <div class="d-flex align-items-center">
+                <a class="pms-brand flex-grow-1" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="pms-brand-mark" aria-hidden="true"><i class="bi bi-building"></i></span>
+                    <span><span class="pms-brand-name">PMS</span><span class="pms-brand-sub">Property management</span></span>
+                </a>
+                <button type="button" class="btn-close btn-close-white d-lg-none me-3" data-bs-dismiss="offcanvas" data-bs-target="#pms-sidebar" aria-label="Close menu"></button>
+            </div>
+            @await Component.InvokeAsync("Sidebar")
+        </div>
+    </nav>
+
+    <div class="pms-main flex-grow-1 d-flex flex-column min-vh-100">
+        @await Component.InvokeAsync("TopBar")
+        <main class="pms-content flex-grow-1" id="main" role="main" tabindex="-1">
+            @if (TempData[Pms.Web.Infrastructure.ControllerExtensions.FlashKey] is string flash)
+            {
+                <div data-pms-flash="@flash" hidden></div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+</div>
+
+<!-- Shared modal: create/edit forms are loaded into it as partial views (see Pms.modal in site.js). -->
+<div class="modal fade" id="pms-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content"></div>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script src="~/lib/select2/dist/js/select2.min.js"></script>
+<script src="~/lib/sweetalert2/dist/sweetalert2.all.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

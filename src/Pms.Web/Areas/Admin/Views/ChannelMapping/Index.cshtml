@@ -1,0 +1,49 @@
+@using Pms.Web.Areas.Admin.Models
+@using Pms.Contracts.Integrations
+@model ChannelMappingViewModel
+@{ ViewData["Title"] = "Channel mapping"; }
+<partial name="_InterfacesNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-diagram-2 me-2"></i>Channel mapping</h1>
+    @if (Model.Configured)
+    {
+        <form method="post" asp-action="Sync" data-pms-confirm="Send availability, rates and restrictions of every mapped room type for the next 365 days?">
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i>Full sync</button>
+        </form>
+    }
+</div>
+@if (!Model.Configured)
+{
+    <div class="alert alert-info">Set up and activate a channel manager interface first (<a asp-controller="Integrations" asp-action="Index">Interfaces</a>).</div>
+}
+else
+{
+    <p class="text-body-secondary small">Enter the codes the channel manager uses. Only mapped room types and rates are sent; bookings for unmapped codes are refused and appear under Incoming messages.</p>
+    <form method="post" asp-action="Index" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+        @foreach (var group in new[] { (ChannelMappingKind.RoomType, "Room types"), (ChannelMappingKind.RatePlan, "Rates (per room type)"), (ChannelMappingKind.Channel, "Channels (OTAs)") })
+        {
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">@group.Item2</div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th style="width: 50%">In the PMS</th><th>Channel manager code</th></tr></thead>
+                        <tbody>
+                        @for (var i = 0; i < Model.Rows.Count; i++)
+                        {
+                            if (Model.Rows[i].Kind != group.Item1) { continue; }
+                            <tr>
+                                <td>@Model.Rows[i].Label
+                                    <input type="hidden" asp-for="Rows[i].Kind" /><input type="hidden" asp-for="Rows[i].LocalId" /><input type="hidden" asp-for="Rows[i].RoomTypeId" /><input type="hidden" asp-for="Rows[i].Label" /></td>
+                                <td><input asp-for="Rows[i].ExternalCode" class="form-control form-control-sm" maxlength="64" aria-label="Code for @Model.Rows[i].Label" /></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        <button type="submit" class="btn btn-primary">Save mapping</button>
+    </form>
+}
+@section Scripts { <script src="~/js/pages/admin/interfaces.js" asp-append-version="true"></script> }

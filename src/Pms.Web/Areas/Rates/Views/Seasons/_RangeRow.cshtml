@@ -1,0 +1,7 @@
+@model (string Index, DateRangeRow Row)
+<tr data-pms-row>
+    <td><input type="date" name="Ranges[@Model.Index].From" value="@Model.Row.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" aria-label="From" /></td>
+    <td class="text-center text-body-secondary">to</td>
+    <td><input type="date" name="Ranges[@Model.Index].To" value="@Model.Row.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" aria-label="To" /></td>
+    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-pms-remove-row aria-label="Remove dates"><i class="bi bi-x-lg"></i></button></td>
+</tr>

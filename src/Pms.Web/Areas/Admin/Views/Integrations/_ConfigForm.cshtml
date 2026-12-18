@@ -1,0 +1,23 @@
+@using Pms.Web.Areas.Admin.Models
+@model ConfigFormViewModel
+<form method="post" asp-action="SaveConfig" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">@(Model.Id is null ? "New interface" : $"Edit {Model.Name}")</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Version" />
+        <div class="row g-2 mb-3">
+            <div class="col-6"><label asp-for="Kind" class="form-label"></label><select asp-for="Kind" class="form-select" asp-items="Model.KindOptions"></select><span asp-validation-for="Kind" class="text-danger small"></span></div>
+            <div class="col-6"><label asp-for="Adapter" class="form-label"></label><select asp-for="Adapter" class="form-select" asp-items="Model.AdapterOptions"></select><span asp-validation-for="Adapter" class="text-danger small"></span></div>
+        </div>
+        <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" maxlength="128" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+        <div class="mb-3">
+            <label asp-for="SettingsJson" class="form-label"></label>
+            <textarea asp-for="SettingsJson" class="form-control font-monospace" rows="5" spellcheck="false"></textarea>
+            <span asp-validation-for="SettingsJson" class="text-danger small"></span>
+            <div class="form-text">Not secret. Examples: channel manager <code>{"url":"https://…"}</code>; booking engine <code>{"allowedOrigins":["https://www.hotel.example"]}</code>; accounting <code>{"guestLedgerAccount":"1200"}</code>. Put API keys and passwords under Credentials.</div>
+        </div>
+        <div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+        @if (Model.WebhookPath is not null) { <div class="form-text mt-2">Vendor webhooks: <code>@Model.WebhookPath</code></div> }
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Save</button></div>
+</form>

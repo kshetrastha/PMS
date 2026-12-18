@@ -1,0 +1,51 @@
+@model TicketFormViewModel
+<form method="post" asp-controller="Maintenance" asp-action="Create" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Report a problem</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label asp-for="RoomId" class="form-label"></label>
+                <select asp-for="RoomId" asp-items="Model.Rooms" class="form-select" data-pms-select2><option value="">No room (public area)</option></select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Location" class="form-label"></label>
+                <input asp-for="Location" class="form-control" maxlength="100" placeholder="e.g. Lobby lift" />
+                <span asp-validation-for="Location" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col"><label asp-for="Category" class="form-label"></label>
+                <select asp-for="Category" asp-items="HkFormat.Options<MaintenanceCategory>(HkFormat.Category, Model.Category)" class="form-select"></select></div>
+            <div class="col"><label asp-for="Priority" class="form-label"></label>
+                <select asp-for="Priority" asp-items="HkFormat.Options<TaskPriority>(p => p.ToString(), Model.Priority)" class="form-select"></select></div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3" maxlength="2000"></textarea>
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+        @if (Model.CanBlock)
+        {
+            <div class="row g-2">
+                <div class="col-md-6"><label asp-for="Block" class="form-label"></label>
+                    <select asp-for="Block" class="form-select">
+                        <option value="">Keep in service</option>
+                        <option value="OutOfOrder" selected="@(Model.Block == RoomOperationalStatus.OutOfOrder)">Out of order (not sellable)</option>
+                        <option value="OutOfService" selected="@(Model.Block == RoomOperationalStatus.OutOfService)">Out of service (sellable)</option>
+                    </select></div>
+                <div class="col-md-6"><label asp-for="BlockedUntil" class="form-label"></label>
+                    <input asp-for="BlockedUntil" type="date" class="form-control" />
+                    <span asp-validation-for="BlockedUntil" class="text-danger small"></span></div>
+            </div>
+            <div class="form-text">A room in use cannot be taken out of order. Closing the ticket returns the room to service as dirty.</div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary">Report</button>
+    </div>
+</form>

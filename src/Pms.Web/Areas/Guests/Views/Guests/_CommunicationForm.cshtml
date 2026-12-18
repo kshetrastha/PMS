@@ -1,0 +1,18 @@
+@model CommunicationFormViewModel
+<form method="post" asp-action="AddCommunication" asp-route-id="@Model.GuestId" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Log communication</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Channel" class="form-label"></label><select asp-for="Channel" asp-items="Model.ChannelOptions" class="form-select"></select></div>
+            <div class="col-md-6"><label asp-for="Direction" class="form-label"></label><select asp-for="Direction" asp-items="Model.DirectionOptions" class="form-select"></select></div>
+            <div class="col-12"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" class="form-control" /><span asp-validation-for="Subject" class="text-danger small"></span></div>
+            <div class="col-12"><label asp-for="Body" class="form-label"></label><textarea asp-for="Body" class="form-control" rows="4"></textarea><span asp-validation-for="Body" class="text-danger small"></span></div>
+        </div>
+        <div class="form-text mt-2">Logged entries cannot be edited or removed.</div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

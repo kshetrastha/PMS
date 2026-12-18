@@ -1,0 +1,229 @@
+@model RatePlanFormViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "New rate plan" : $"Edit {Model.Code}";
+    var currency = string.IsNullOrEmpty(Model.CurrencyCode) ? "" : $"({Model.CurrencyCode})";
+}
+<partial name="_RatesNav" />
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-tags me-2"></i>@ViewData["Title"]</h1>
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to rate plans</a>
+</div>
+
+<form method="post" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" id="rate-plan-form" novalidate>
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <input type="hidden" asp-for="Version" />
+    <input type="hidden" asp-for="CurrencyCode" />
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Plan</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="Code" class="form-label"></label>
+                        <input asp-for="Code" class="form-control text-uppercase" autocomplete="off" />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Type" class="form-label"></label>
+                        <select asp-for="Type" asp-items="Model.TypeOptions" class="form-select"></select>
+                        <span asp-validation-for="Type" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="MealPlan" class="form-label"></label>
+                        <select asp-for="MealPlan" asp-items="Model.MealOptions" class="form-select"></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="RoomUse" class="form-label"></label>
+                        <select asp-for="RoomUse" asp-items="Model.RoomUseOptions" class="form-select"></select>
+                        <div class="form-text">Complimentary and house-use rooms are left out of rooms sold, ADR and RevPAR.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ValidFrom" class="form-label"></label>
+                        <input asp-for="ValidFrom" type="date" class="form-control" />
+                        <span asp-validation-for="ValidFrom" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ValidTo" class="form-label"></label>
+                        <input asp-for="ValidTo" type="date" class="form-control" />
+                        <span asp-validation-for="ValidTo" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label d-block">Sold on</label>
+                        @foreach (var c in Enum.GetValues<SalesChannel>())
+                        {
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="Channels-@c" name="Channels" value="@c" checked="@Model.Channels.Contains(c)" />
+                                <label class="form-check-label" for="Channels-@c">@RateFormat.Label(c)</label>
+                            </div>
+                        }
+                        <span asp-validation-for="Channels" class="text-danger small d-block"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input asp-for="TaxInclusive" class="form-check-input" data-pms-package-input />
+                            <label asp-for="TaxInclusive" class="form-check-label"></label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input asp-for="UseDynamicPricing" class="form-check-input" />
+                            <label asp-for="UseDynamicPricing" class="form-check-label"></label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input asp-for="SoldOnIbe" class="form-check-input" />
+                            <label asp-for="SoldOnIbe" class="form-check-label"></label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="SortOrder" class="form-label"></label>
+                        <input asp-for="SortOrder" class="form-control" />
+                    </div>
+                    @if (!Model.IsNew)
+                    {
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Prices @currency</div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="ParentRatePlanId" class="form-label"></label>
+                            <select asp-for="ParentRatePlanId" asp-items="Model.ParentOptions" class="form-select"></select>
+                            <span asp-validation-for="ParentRatePlanId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8 row g-3" data-pms-show-when="#ParentRatePlanId" data-pms-show-values="*">
+                            <div class="col-md-4">
+                                <label asp-for="ParentAdjustmentType" class="form-label"></label>
+                                <select asp-for="ParentAdjustmentType" asp-items="Model.AdjustmentOptions" class="form-select"></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ParentAdjustmentValue" class="form-label"></label>
+                                <input asp-for="ParentAdjustmentValue" class="form-control" step="0.01" />
+                                <span asp-validation-for="ParentAdjustmentValue" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ChannelId" class="form-label"></label>
+                                <select asp-for="ChannelId" asp-items="Model.ChannelOptions" class="form-select"></select>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input asp-for="RateParity" class="form-check-input" />
+                                    <label asp-for="RateParity" class="form-check-label"></label>
+                                </div>
+                                <span asp-validation-for="RateParity" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <span asp-validation-for="RoomTypes" class="text-danger small d-block mb-2"></span>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0" id="plan-room-types">
+                            <thead>
+                            <tr>
+                                <th>Sell</th><th>Room type</th>
+                                <th class="text-end" data-pms-show-when="#ParentRatePlanId" data-pms-show-values="">Base price</th>
+                                <th class="text-end" data-pms-show-when="#ParentRatePlanId" data-pms-show-values="">Extra adult</th>
+                                <th class="text-end" data-pms-show-when="#ParentRatePlanId" data-pms-show-values="">Extra child</th>
+                                <th class="text-end text-body-secondary">Floor</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @for (var i = 0; i < Model.RoomTypes.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="hidden" asp-for="RoomTypes[i].RoomTypeId" />
+                                        <input asp-for="RoomTypes[i].Selected" class="form-check-input" data-pms-package-input aria-label="Sell @Model.RoomTypes[i].Code" />
+                                    </td>
+                                    <td><span class="fw-semibold">@Model.RoomTypes[i].Code</span> <span class="text-body-secondary small">@Model.RoomTypes[i].Name</span></td>
+                                    <td data-pms-show-when="#ParentRatePlanId" data-pms-show-values=""><input asp-for="RoomTypes[i].BasePrice" class="form-control form-control-sm text-end" step="0.01" min="0" data-pms-package-input /></td>
+                                    <td data-pms-show-when="#ParentRatePlanId" data-pms-show-values=""><input asp-for="RoomTypes[i].ExtraAdultPrice" class="form-control form-control-sm text-end" step="0.01" min="0" /></td>
+                                    <td data-pms-show-when="#ParentRatePlanId" data-pms-show-values=""><input asp-for="RoomTypes[i].ExtraChildPrice" class="form-control form-control-sm text-end" step="0.01" min="0" /></td>
+                                    <td class="text-end text-body-secondary small">@RateFormat.Amount(Model.RoomTypes[i].MinimumRate)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-text">Prices are for the room type's base occupancy; extra adults and children above it are added per night. No night sells below the floor.</div>
+                </div>
+            </div>
+
+            <div class="card mb-4" data-pms-show-when="#Type" data-pms-show-values="Package">
+                <div class="card-header fw-semibold">Package components</div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="RoomRevenueAccountCode" class="form-label"></label>
+                            <input asp-for="RoomRevenueAccountCode" class="form-control" placeholder="4000-ROOM" />
+                        </div>
+                    </div>
+                    <span asp-validation-for="Components" class="text-danger small d-block mb-2"></span>
+                    <table class="table table-sm align-middle" data-pms-rows="Components">
+                        <thead>
+                        <tr><th>Name</th><th>Category</th><th>Value</th><th>Type</th><th>Posted</th><th>Revenue account</th><th></th></tr>
+                        </thead>
+                        <tbody data-pms-rows-body>
+                        @for (var i = 0; i < Model.Components.Count; i++)
+                        {
+                            <partial name="_ComponentRow" model="(i.ToString(), Model.Components[i])" />
+                        }
+                        </tbody>
+                    </table>
+                    <template data-pms-row-template><partial name="_ComponentRow" model='("__i__", new ComponentRow())' /></template>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-pms-add-row><i class="bi bi-plus-lg me-1"></i>Add component</button>
+                    <div class="form-text">Fixed components come out of the package price first, then taxes are backed out; whatever remains is room revenue.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Policies</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="CancellationPolicyId" class="form-label"></label>
+                        <select asp-for="CancellationPolicyId" asp-items="Model.CancellationOptions" class="form-select"></select>
+                        <span asp-validation-for="CancellationPolicyId" class="text-danger small"></span>
+                    </div>
+                    <div>
+                        <label asp-for="DepositPolicyId" class="form-label"></label>
+                        <select asp-for="DepositPolicyId" asp-items="Model.DepositOptions" class="form-select"></select>
+                        <span asp-validation-for="DepositPolicyId" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-4 position-sticky" style="top: 1rem" data-pms-show-when="#Type" data-pms-show-values="Package">
+                <div class="card-header fw-semibold"><i class="bi bi-pie-chart me-1"></i>Live breakdown</div>
+                <div class="card-body" id="package-breakdown" aria-live="polite" data-pms-package-preview="@Url.Action("PackageBreakdown")">
+                    <div class="text-body-secondary small">Add components to see how the price splits.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/pages/rates/rates.js" asp-append-version="true"></script>
+}

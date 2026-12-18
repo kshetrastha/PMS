@@ -1,0 +1,57 @@
+@model ReservationIndexViewModel
+@{ ViewData["Title"] = "Reservations"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-calendar-check me-2"></i>Reservations</h1>
+    @if (Model.CanCreate) { <a class="btn btn-primary" asp-action="New"><i class="bi bi-calendar-plus me-1"></i>New booking</a> }
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#reservations-list" role="search">
+            <div class="col-md-3">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Confirmation no., guest, reference" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label small text-body-secondary">Status</label>
+                <select id="status" name="status" class="form-select" asp-items="Model.StatusOptions"></select>
+            </div>
+            <div class="col-md-2">
+                <label for="arrivalFrom" class="form-label small text-body-secondary">Arrival from</label>
+                <input id="arrivalFrom" name="arrivalFrom" type="date" class="form-control" value="@(Model.ArrivalFrom is { } af ? ResFormat.Iso(af) : "")" />
+            </div>
+            <div class="col-md-2">
+                <label for="arrivalTo" class="form-label small text-body-secondary">Arrival to</label>
+                <input id="arrivalTo" name="arrivalTo" type="date" class="form-control" value="@(Model.ArrivalTo is { } at ? ResFormat.Iso(at) : "")" />
+            </div>
+            <div class="col-md-3">
+                <label for="channelId" class="form-label small text-body-secondary">Channel</label>
+                <select id="channelId" name="channelId" class="form-select" asp-items="Model.ChannelOptions"></select>
+            </div>
+            <div class="col-md-3">
+                <label for="sourceOfBusinessId" class="form-label small text-body-secondary">Source</label>
+                <select id="sourceOfBusinessId" name="sourceOfBusinessId" class="form-select" asp-items="Model.SourceOptions"></select>
+            </div>
+            <div class="col-md-3">
+                <label for="businessSegmentId" class="form-label small text-body-secondary">Segment</label>
+                <select id="businessSegmentId" name="businessSegmentId" class="form-select" asp-items="Model.SegmentOptions"></select>
+            </div>
+            <div class="col-md-2">
+                <label for="bookedFrom" class="form-label small text-body-secondary">Booked from</label>
+                <input id="bookedFrom" name="bookedFrom" type="date" class="form-control" value="@(Model.BookedFrom is { } bf ? ResFormat.Iso(bf) : "")" />
+            </div>
+            <div class="col-md-2">
+                <label for="bookedTo" class="form-label small text-body-secondary">Booked to</label>
+                <input id="bookedTo" name="bookedTo" type="date" class="form-control" value="@(Model.BookedTo is { } bt ? ResFormat.Iso(bt) : "")" />
+            </div>
+            @if (Model.GroupId is { } g) { <input type="hidden" name="groupId" value="@g" /> }
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="reservations-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>

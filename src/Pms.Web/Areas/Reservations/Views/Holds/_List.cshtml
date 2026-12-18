@@ -1,0 +1,43 @@
+@model HoldIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Room type</th>
+            <th pms-sort="arrival" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Stay</th>
+            <th>Rooms</th><th>Reason</th><th>Held for</th>
+            <th pms-sort="expires" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Expires</th>
+            <th>Status</th><th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="8" class="text-center text-body-secondary py-5">No holds match these filters.</td></tr> }
+        @foreach (var h in list.Items)
+        {
+            <tr>
+                <td class="fw-semibold">@h.RoomType</td>
+                <td class="small text-nowrap">@ResFormat.Stay(h.Arrival, h.Departure)</td>
+                <td>@h.Rooms</td>
+                <td class="small">@h.Reason@if (h.CloseReason is not null) { <div class="text-body-secondary">@h.CloseReason</div> }</td>
+                <td class="small">@h.HeldFor</td>
+                <td class="small text-nowrap"><time data-pms-local-time datetime="@h.ExpiresAtUtc.ToString("O")">@h.ExpiresAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</time></td>
+                <td><span class="badge @ResFormat.Badge(h.Status)">@h.Status</span>@if (h.Status == HoldStatus.Active && !h.IsLive) { <span class="badge text-bg-secondary ms-1">expired</span> }</td>
+                <td class="text-end text-nowrap">
+                    @if (h.IsLive && Model.CanBook)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" asp-controller="Reservations" asp-action="New" asp-route-holdId="@h.Id" asp-route-roomTypeId="@h.RoomTypeId"
+                           asp-route-arrival="@ResFormat.Iso(h.Arrival)" asp-route-departure="@ResFormat.Iso(h.Departure)" asp-route-rooms="@h.Rooms">Book</a>
+                    }
+                    @if (h.IsLive && Model.CanHold)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-pms-modal="@Url.Action("Release", new { id = h.Id })" data-pms-reload="#holds-list">Release</button>
+                    }
+                    @if (h.ReservationId is { } rid) { <a class="btn btn-sm btn-link" asp-controller="Reservations" asp-action="Details" asp-route-id="@rid">Booking</a> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

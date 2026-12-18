@@ -1,0 +1,35 @@
+@model CodeFormViewModel
+<form method="post" asp-action="Save" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@(Model.Id is null ? "New transaction code" : $"Edit {Model.Code}")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="IsSystem" />
+        @if (Model.IsSystem) { <div class="alert alert-info py-2 small">A system code: its category and side are fixed; name and account mapping can change.</div> }
+        <div class="row g-2 mb-3">
+            <div class="col-4">
+                <label asp-for="Code" class="form-label"></label>
+                <input asp-for="Code" class="form-control" maxlength="16" />
+                <span asp-validation-for="Code" class="text-danger small"></span>
+            </div>
+            <div class="col-8">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" maxlength="128" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-4"><label asp-for="Category" class="form-label"></label><select asp-for="Category" class="form-select" asp-items="Model.CategoryOptions"></select></div>
+            <div class="col-4"><label asp-for="Side" class="form-label"></label><select asp-for="Side" class="form-select" asp-items="Model.SideOptions"></select></div>
+            <div class="col-4"><label asp-for="TaxCategory" class="form-label"></label><select asp-for="TaxCategory" class="form-select" asp-items="Model.TaxOptions"></select></div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="RevenueAccountCode" class="form-label"></label>
+            <input asp-for="RevenueAccountCode" class="form-control" maxlength="32" />
+            <div class="form-text">Used by the accounting export (Phase 9).</div>
+        </div>
+        <div class="form-check"><input asp-for="ManualPosting" class="form-check-input" /><label asp-for="ManualPosting" class="form-check-label"></label></div>
+        <div class="form-check"><input asp-for="PriceIncludesTax" class="form-check-input" /><label asp-for="PriceIncludesTax" class="form-check-label"></label></div>
+        <div class="form-text">Taxes as: which taxes from Rates › Taxes apply (by their "applies to" setting). None means no tax.</div>
+    </div>
+    <partial name="_ModalFooter" model="@("Save")" />
+</form>

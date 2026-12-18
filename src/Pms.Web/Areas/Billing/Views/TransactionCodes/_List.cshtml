@@ -1,0 +1,54 @@
+@model CodeIndexViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+}
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="code" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Code</th>
+            <th pms-sort="name" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Name</th>
+            <th pms-sort="category" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Category</th>
+            <th>Side</th>
+            <th>Taxes</th>
+            <th>GL account</th>
+            <th>Posting</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr><td colspan="8" class="text-center text-body-secondary py-5">No transaction codes match these filters.</td></tr>
+        }
+        @foreach (var c in list.Items)
+        {
+            <tr class="@(c.IsActive ? "" : "text-body-secondary")">
+                <td class="fw-semibold">@c.Code</td>
+                <td>@c.Name @if (c.System) { <span class="badge text-bg-light border ms-1" title="Used by the system; cannot be deactivated">System</span> }
+                    @if (!c.IsActive) { <span class="badge text-bg-secondary ms-1">Inactive</span> }</td>
+                <td>@c.Category</td>
+                <td>@c.Side</td>
+                <td class="small">@(string.IsNullOrEmpty(c.Taxes) ? "—" : c.Taxes)@(c.Inclusive ? " (included)" : "")</td>
+                <td class="small">@c.Account</td>
+                <td class="small">@(c.Manual ? "By hand and POS" : "System only")</td>
+                <td class="text-end text-nowrap">
+                    @if (Model.CanSetup)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Edit", new { id = c.Id })" data-pms-reload="#codes-list">Edit</button>
+                        @if (!c.System)
+                        {
+                            <form method="post" asp-action="SetActive" asp-route-id="@c.Id" asp-route-active="@(!c.IsActive)" class="d-inline"
+                                  data-pms-confirm="@(c.IsActive ? $"Deactivate {c.Code}? It can no longer be posted; past entries keep it." : $"Activate {c.Code}?")">
+                                <button type="submit" class="btn btn-sm @(c.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(c.IsActive ? "Deactivate" : "Activate")</button>
+                            </form>
+                        }
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

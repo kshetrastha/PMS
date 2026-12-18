@@ -1,0 +1,58 @@
+@using Pms.Web.Areas.Admin.Models
+@model MasterIndexViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+    var amenity = Model.Kind == MasterKind.Amenity;
+}
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="sortOrder" pms-default="true" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Order</th>
+            <th pms-sort="code" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Code</th>
+            <th pms-sort="name" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Name</th>
+            <th class="text-end">@Model.UsageLabel</th>
+            <th>Status</th>
+            <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr>
+                <td colspan="6" class="text-center text-body-secondary py-5">
+                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                    @(string.IsNullOrWhiteSpace(list.Search) && Model.IsActive is null ? $"No {Model.Title.ToLowerInvariant()} yet." : $"No {Model.Title.ToLowerInvariant()} match these filters.")
+                </td>
+            </tr>
+        }
+        @foreach (var a in list.Items)
+        {
+            <tr>
+                <td class="text-body-secondary">@a.SortOrder</td>
+                <td class="fw-semibold">@a.Code</td>
+                <td>
+                    @if (amenity && !string.IsNullOrEmpty(a.Icon)) { <i class="bi bi-@a.Icon me-1" aria-hidden="true"></i> }
+                    @a.Name
+                </td>
+                <td class="text-end">@a.UsageCount</td>
+                <td>
+                    @if (a.IsActive) { <span class="badge text-bg-success">Active</span> }
+                    else { <span class="badge text-bg-secondary">Inactive</span> }
+                </td>
+                <td class="text-end">
+                    @if (Model.CanManage)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                data-pms-modal="@Url.Action("Edit", Model.Controller, new { id = a.Id })" data-pms-reload="#@Model.ListId">
+                            <i class="bi bi-pencil"></i> Edit
+                        </button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

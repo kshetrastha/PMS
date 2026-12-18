@@ -1,0 +1,37 @@
+@model CancellationPolicyFormViewModel
+<form method="post" asp-area="Rates" asp-controller="CancellationPolicies" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New cancellation policy" : $"Edit {Model.Name}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control text-uppercase" autocomplete="off" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+            <div class="col-md-6">
+                <label asp-for="FreeCancellationHours" class="form-label"></label>
+                <input asp-for="FreeCancellationHours" class="form-control" min="0" max="8760" />
+                <div class="form-text">Counted back from check-in time on the arrival date, in property time.</div>
+                <span asp-validation-for="FreeCancellationHours" class="text-danger small"></span>
+            </div>
+            <div class="col-12"></div>
+            <div class="col-md-6"><label asp-for="PenaltyType" class="form-label"></label><select asp-for="PenaltyType" asp-items="Model.PenaltyOptions" class="form-select" id="penalty-type"></select></div>
+            <div class="col-md-6" data-pms-show-when="#penalty-type" data-pms-show-values="PercentOfStay,FixedAmount">
+                <label asp-for="PenaltyValue" class="form-label"></label><input asp-for="PenaltyValue" class="form-control" step="0.01" min="0" /><span asp-validation-for="PenaltyValue" class="text-danger small"></span>
+            </div>
+            <div class="col-12"></div>
+            <div class="col-md-6"><label asp-for="NoShowPenaltyType" class="form-label"></label><select asp-for="NoShowPenaltyType" asp-items="Model.NoShowOptions" class="form-select" id="noshow-type"></select></div>
+            <div class="col-md-6" data-pms-show-when="#noshow-type" data-pms-show-values="PercentOfStay,FixedAmount">
+                <label asp-for="NoShowPenaltyValue" class="form-label"></label><input asp-for="NoShowPenaltyValue" class="form-control" step="0.01" min="0" /><span asp-validation-for="NoShowPenaltyValue" class="text-danger small"></span>
+            </div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+            }
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

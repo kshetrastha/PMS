@@ -1,0 +1,30 @@
+@model HkSettingsViewModel
+@{ ViewData["Title"] = "Housekeeping settings"; }
+<partial name="_HkNav" />
+<h1 class="h3 mb-3">Housekeeping settings</h1>
+<p class="text-body-secondary small">Times are the property's local time (@Model.TimeZoneId). Check-in @Model.CheckInTime, check-out @Model.CheckOutTime (front desk settings).</p>
+<form method="post" asp-action="Index" style="max-width:48rem">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <fieldset disabled="@(!Model.CanEdit)">
+        <div class="card mb-3"><div class="card-header">Tasks</div><div class="card-body row g-3">
+            <div class="col-md-4"><label asp-for="HousekeepingTaskTime" class="form-label"></label><input asp-for="HousekeepingTaskTime" type="time" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="DeepCleanEveryDays" class="form-label"></label><input asp-for="DeepCleanEveryDays" class="form-control" /><span asp-validation-for="DeepCleanEveryDays" class="text-danger small"></span></div>
+            <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input asp-for="InspectionRequired" class="form-check-input" /><label asp-for="InspectionRequired" class="form-check-label"></label></div></div>
+            <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input asp-for="TurndownEnabled" class="form-check-input" /><label asp-for="TurndownEnabled" class="form-check-label"></label></div></div>
+            <div class="col-md-4"><label asp-for="TurndownTime" class="form-label"></label><input asp-for="TurndownTime" type="time" class="form-control" /></div>
+        </div></div>
+        <div class="card mb-3"><div class="card-header">Late check-out fee (code 1030)</div><div class="card-body row g-3">
+            <div class="col-12"><div class="form-check"><input asp-for="LateCheckOutFeeEnabled" class="form-check-input" /><label asp-for="LateCheckOutFeeEnabled" class="form-check-label"></label></div></div>
+            <div class="col-md-4"><label asp-for="LateCheckOutGraceMinutes" class="form-label"></label><input asp-for="LateCheckOutGraceMinutes" class="form-control" /><span asp-validation-for="LateCheckOutGraceMinutes" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="LateCheckOutHalfPercent" class="form-label"></label><input asp-for="LateCheckOutHalfPercent" class="form-control" /><span asp-validation-for="LateCheckOutHalfPercent" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="LateCheckOutFullNightAfter" class="form-label"></label><input asp-for="LateCheckOutFullNightAfter" type="time" class="form-control" /></div>
+        </div></div>
+        <div class="card mb-3"><div class="card-header">Early check-in fee (code 1040)</div><div class="card-body row g-3">
+            <div class="col-12"><div class="form-check"><input asp-for="EarlyCheckInFeeEnabled" class="form-check-input" /><label asp-for="EarlyCheckInFeeEnabled" class="form-check-label"></label></div></div>
+            <div class="col-md-4"><label asp-for="EarlyCheckInGraceMinutes" class="form-label"></label><input asp-for="EarlyCheckInGraceMinutes" class="form-control" /><span asp-validation-for="EarlyCheckInGraceMinutes" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="EarlyCheckInHalfPercent" class="form-label"></label><input asp-for="EarlyCheckInHalfPercent" class="form-control" /><span asp-validation-for="EarlyCheckInHalfPercent" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="EarlyCheckInFullNightBefore" class="form-label"></label><input asp-for="EarlyCheckInFullNightBefore" type="time" class="form-control" /></div>
+        </div></div>
+        @if (Model.CanEdit) { <button type="submit" class="btn btn-primary">Save settings</button> }
+    </fieldset>
+</form>

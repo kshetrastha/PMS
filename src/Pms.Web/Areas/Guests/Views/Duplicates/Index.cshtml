@@ -1,0 +1,32 @@
+@model DuplicatesIndexViewModel
+@{ ViewData["Title"] = "Duplicate review"; }
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-intersect me-2"></i>Duplicate review</h1>
+    <a class="btn btn-outline-secondary" asp-controller="Guests" asp-action="Index">Back to guests</a>
+</div>
+<p class="text-body-secondary small mb-4">
+    Profiles that probably belong to the same person, highest score first. Scores: same ID document 70, same name and date of birth 50,
+    names swapped with the same date of birth 40, same email 40, same phone 30, same name without a date of birth 15.
+    70 or more is likely; 40–69 is possible. Merge the pair, or mark it as not a duplicate to hide it.
+</p>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#duplicates-list">
+            <div class="col-md-3">
+                <label for="minScore" class="form-label small text-body-secondary">Show</label>
+                <select id="minScore" name="minScore" class="form-select">
+                    <option value="40" selected="@(Model.MinScore < 70)">Possible and likely (40+)</option>
+                    <option value="70" selected="@(Model.MinScore >= 70)">Likely only (70+)</option>
+                </select>
+            </div>
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="duplicates-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/guests/guests.js" asp-append-version="true"></script>
+}

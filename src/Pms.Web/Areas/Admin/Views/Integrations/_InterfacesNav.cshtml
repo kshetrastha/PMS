@@ -1,0 +1,13 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) => controller == c && (a is null || action == a) ? "active" : "";
+}
+<nav class="nav nav-pills small mb-3 flex-wrap gap-1" aria-label="Interfaces">
+    <a class="nav-link @Active("Integrations")" asp-controller="Integrations" asp-action="Index"><i class="bi bi-plug me-1"></i>Interfaces</a>
+    <a class="nav-link @Active("InterfaceMonitor", "Index")" asp-controller="InterfaceMonitor" asp-action="Index"><i class="bi bi-send me-1"></i>Outgoing</a>
+    <a class="nav-link @Active("InterfaceMonitor", "Inbox")" asp-controller="InterfaceMonitor" asp-action="Inbox"><i class="bi bi-inbox me-1"></i>Incoming</a>
+    <a class="nav-link @Active("InterfaceMonitor", "Logs")" asp-controller="InterfaceMonitor" asp-action="Logs"><i class="bi bi-list-ul me-1"></i>Call log</a>
+    <a class="nav-link @Active("InterfaceMonitor", "Alerts")" asp-controller="InterfaceMonitor" asp-action="Alerts"><i class="bi bi-bell me-1"></i>Alerts</a>
+    <a class="nav-link @Active("ChannelMapping")" asp-controller="ChannelMapping" asp-action="Index"><i class="bi bi-diagram-2 me-1"></i>Channel mapping</a>
+</nav>

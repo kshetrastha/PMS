@@ -1,0 +1,43 @@
+@model ReservationIndexViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+}
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="confirmation" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Confirmation</th>
+            <th>Guest</th>
+            <th pms-sort="arrival" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Arrival</th>
+            <th pms-sort="departure" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Departure</th>
+            <th>Rooms</th>
+            <th pms-sort="status" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Status</th>
+            <th>Source / segment</th>
+            <th class="text-end">Total</th>
+            <th pms-sort="booked" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Booked</th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr><td colspan="9" class="text-center text-body-secondary py-5"><i class="bi bi-calendar-x fs-2 d-block mb-2"></i>No reservations match these filters.</td></tr>
+        }
+        @foreach (var r in list.Items)
+        {
+            <tr>
+                <td class="text-nowrap"><a asp-action="Details" asp-route-id="@r.Id" class="fw-semibold">@r.Number</a>@if (r.GroupCode is not null) { <span class="badge text-bg-light border ms-1">@r.GroupCode</span> }</td>
+                <td>@r.Booker</td>
+                <td class="text-nowrap">@ResFormat.Date(r.Arrival)</td>
+                <td class="text-nowrap">@ResFormat.Date(r.Departure) <span class="small text-body-secondary">(@r.Nights n)</span></td>
+                <td class="small">@r.Rooms × @r.RoomTypes</td>
+                <td><partial name="_StatusBadge" model="r.Status" /></td>
+                <td class="small">@r.Source@(r.Segment is null ? "" : $" / {r.Segment}")@(r.Channel is null ? "" : $" · {r.Channel}")</td>
+                <td class="text-end text-nowrap">@r.Total</td>
+                <td class="small text-nowrap">@ResFormat.Date(r.BookedOn)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

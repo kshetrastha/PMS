@@ -1,0 +1,66 @@
+@model InvoiceDetailsViewModel
+@{ ViewData["Title"] = Model.Number; }
+<partial name="_BillingNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">@Model.Type @Model.Number @if (Model.IsCredit) { <span class="badge text-bg-danger fs-6 align-middle">Credit note</span> }</h1>
+        <div class="small text-body-secondary">Issued @Model.IssueDate (<time data-pms-local-time datetime="@Model.IssuedAt">@Model.IssuedAt</time>)@(Model.IssuedBy is null ? "" : $" by {Model.IssuedBy}")
+            · folio <a asp-controller="Folios" asp-action="Details" asp-route-id="@Model.FolioId">@Model.Folio</a></div>
+        @if (Model.CreditedInvoiceId is { } ci) { <div class="small">Credits invoice <a asp-action="Details" asp-route-id="@ci">@Model.CreditedInvoiceNumber</a>. Reason: @Model.Reason</div> }
+        @if (Model.CreditNoteId is { } cn) { <div class="alert alert-warning py-1 px-2 small mt-2 mb-0">Cancelled by credit note <a asp-action="Details" asp-route-id="@cn">@Model.CreditNoteNumber</a>.</div> }
+    </div>
+    <div class="btn-toolbar gap-1">
+        <a class="btn btn-outline-secondary" asp-action="Pdf" asp-route-id="@Model.Id" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+        @if (Model.CanCredit)
+        {
+            <button type="button" class="btn btn-outline-danger" data-pms-modal="@Url.Action("CreditNote", new { id = Model.Id, number = Model.Number })" data-pms-reload-page="true">Credit note</button>
+        }
+    </div>
+</div>
+<div class="card">
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="small text-body-secondary">From</div>
+                <div class="fw-semibold">@Model.SellerName</div>
+                <div class="small">@Model.SellerAddress</div>
+                <div class="small text-body-secondary">@Model.SellerRegistration</div>
+            </div>
+            <div class="col-md-6">
+                <div class="small text-body-secondary">Bill to (@Model.PayeeType)</div>
+                <div class="fw-semibold">@Model.PayeeName</div>
+                <div class="small">@Model.PayeeAddress</div>
+                <div class="small text-body-secondary">@Model.PayeeRegistration</div>
+                @if (Model.Confirmation is not null)
+                {
+                    <div class="small mt-2">Stay
+                        @if (Model.ReservationId is { } rid) { <a asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@rid">@Model.Confirmation</a> }
+                        @Model.Guest @(Model.Room is null ? "" : $"· room {Model.Room}") @(Model.Stay is null ? "" : $"· {Model.Stay}")</div>
+                }
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Date</th><th>Code</th><th>Description</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                @foreach (var l in Model.Lines.Where(l => !l.IsSettlement))
+                {
+                    <tr><td class="small">@l.Date</td><td class="small">@l.Code</td><td class="@(l.IsTax ? "ps-4 small text-body-secondary" : "")">@l.Description</td>
+                        <td class="text-end">@l.Quantity</td><td class="text-end">@l.UnitPrice</td><td class="text-end">@l.Amount</td></tr>
+                }
+                </tbody>
+                <tfoot>
+                <tr><th colspan="5" class="text-end">Subtotal</th><td class="text-end">@Model.Subtotal</td></tr>
+                @foreach (var t in Model.Taxes) { <tr><th colspan="5" class="text-end fw-normal">@t.Name</th><td class="text-end">@t.Amount</td></tr> }
+                <tr><th colspan="5" class="text-end">Total</th><th class="text-end" data-testid="invoice-total">@Model.Total</th></tr>
+                @foreach (var s in Model.Lines.Where(l => l.IsSettlement))
+                {
+                    <tr class="small"><th colspan="5" class="text-end fw-normal">@s.Description (@s.Date)</th><td class="text-end">@s.Amount</td></tr>
+                }
+                <tr><th colspan="5" class="text-end">Balance due</th><th class="text-end">@Model.BalanceDue</th></tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/billing/billing.js" asp-append-version="true"></script> }

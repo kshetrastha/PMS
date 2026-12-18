@@ -1,0 +1,20 @@
+@model AddCardFormViewModel
+<form method="post" asp-action="Add" data-pms-modal-form novalidate autocomplete="off">
+    <partial name="_ModalHeader" model="@("Add a card")" />
+    <div class="modal-body">
+        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="ReservationId" /><input type="hidden" asp-for="GuestId" /><input type="hidden" asp-for="Mode" />
+        @if (Model.Mode == "test-picker")
+        {
+            <div class="alert alert-info py-2 small">Test gateway: pick a scenario. With a live gateway the card is entered in the gateway's own secure fields and only its token reaches the PMS.</div>
+            <div class="mb-3"><label asp-for="Scenario" class="form-label"></label><select asp-for="Scenario" class="form-select" asp-items="Model.ScenarioOptions"></select></div>
+        }
+        else
+        {
+            <div class="alert alert-warning py-2 small">The active gateway's hosted card fields are not available in this screen yet. Capture the card on the gateway's terminal or payment page.</div>
+        }
+        <div class="mb-3"><label asp-for="HolderName" class="form-label"></label><input asp-for="HolderName" class="form-control" maxlength="128" /></div>
+        @if (Model.ReservationId is not null) { <div class="form-check"><input asp-for="UseAsGuarantee" class="form-check-input" /><label asp-for="UseAsGuarantee" class="form-check-label"></label></div> }
+    </div>
+    <partial name="_ModalFooter" model="@(Model.Mode == "test-picker" ? "Add card" : null)" />
+</form>

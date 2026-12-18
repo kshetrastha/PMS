@@ -1,0 +1,71 @@
+@model MergeViewModel
+@{
+    ViewData["Title"] = "Merge guest profiles";
+    var s = Model.Survivor;
+    var m = Model.Merged;
+}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-intersect me-2"></i>Merge guest profiles</h1>
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to duplicate review</a>
+</div>
+<p class="text-body-secondary small mb-4">
+    The profile on the left survives. Pick, field by field, which value it keeps. Documents, preferences, communication, loyalty notes and
+    phones from the right-hand profile move to the survivor; loyalty points are added together and the higher tier is kept.
+    The right-hand profile becomes inactive and points to the survivor. A merge cannot be undone.
+</p>
+
+<form method="post" asp-action="Merge" id="merge-form" data-pms-confirm="Merge @m.Name into @s.Name? This cannot be undone.">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <input type="hidden" name="SurvivorId" value="@s.Id" />
+    <input type="hidden" name="MergedId" value="@m.Id" />
+    <input type="hidden" name="SurvivorVersion" value="@s.Version" />
+    <input type="hidden" name="MergedVersion" value="@m.Version" />
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th style="width: 18%">Field</th>
+                <th style="width: 41%">
+                    <span class="badge text-bg-success me-1">Keeps</span>
+                    <a asp-controller="Guests" asp-action="Details" asp-route-id="@s.Id" target="_blank" rel="noopener">@s.Name</a>
+                    <div class="small text-body-secondary fw-normal">@s.Documents document(s) · created @GuestFormat.DateTime(s.CreatedAtUtc)</div>
+                </th>
+                <th style="width: 41%">
+                    <span class="badge text-bg-secondary me-1">Merged in</span>
+                    <a asp-controller="Guests" asp-action="Details" asp-route-id="@m.Id" target="_blank" rel="noopener">@m.Name</a>
+                    <div class="small text-body-secondary fw-normal">@m.Documents document(s) · created @GuestFormat.DateTime(m.CreatedAtUtc)</div>
+                </th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var f in Model.Fields)
+            {
+                var name = $"pick-{f.Field}";
+                <tr class="@(f.Differs ? "" : "text-body-secondary")">
+                    <th scope="row" class="fw-semibold">@f.Label</th>
+                    <td>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="@name" id="@name-s" value="" checked="@(!f.TakeMerged)" disabled="@(!f.Differs)" />
+                            <label class="form-check-label" for="@name-s">@f.SurvivorValue</label>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="@name" id="@name-m" value="@f.Field" checked="@f.TakeMerged" disabled="@(!f.Differs)" />
+                            <label class="form-check-label" for="@name-m">@f.MergedValue</label>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between">
+        <a class="btn btn-outline-secondary" asp-action="Merge" asp-route-survivorId="@m.Id" asp-route-mergedId="@s.Id"><i class="bi bi-arrow-left-right me-1"></i>Keep the other profile instead</a>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-intersect me-1"></i>Merge profiles</button>
+    </div>
+</form>
+@section Scripts {
+    <script src="~/js/pages/guests/guests.js" asp-append-version="true"></script>
+}

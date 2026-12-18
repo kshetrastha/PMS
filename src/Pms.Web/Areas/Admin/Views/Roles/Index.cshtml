@@ -1,0 +1,41 @@
+@using Pms.Web.Areas.Admin.Models
+@model RolesIndexViewModel
+@{ ViewData["Title"] = "Roles"; }
+<partial name="_AccessTabs" model="@("Roles")" />
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-shield-lock me-2"></i>Roles</h1>
+        <p class="text-body-secondary mb-0">A role is a named set of permissions. Users get permissions only through their roles.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New role</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#roles-list" role="search">
+            <div class="col-md-5">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control"
+                       placeholder="Role name or description" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-3">
+                <label for="isSystem" class="form-label small text-body-secondary">Type</label>
+                <select id="isSystem" name="isSystem" class="form-select">
+                    <option value="" selected="@(Model.IsSystem is null)">All roles</option>
+                    <option value="true" selected="@(Model.IsSystem == true)">System</option>
+                    <option value="false" selected="@(Model.IsSystem == false)">Custom</option>
+                </select>
+            </div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2">
+                <noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript>
+            </div>
+        </form>
+
+        <div id="roles-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>

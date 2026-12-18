@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>@ViewData["Title"] · PMS</title>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="pms-auth">
+    <aside class="pms-auth-hero" aria-hidden="true">
+        <div class="d-flex align-items-center gap-2">
+            <span class="pms-brand-mark"><i class="bi bi-building"></i></span>
+            <span class="pms-brand-name">PMS</span>
+        </div>
+        <div>
+            <div class="pms-auth-headline">Every room, every guest, every night, in one place.</div>
+            <p class="pms-auth-lede">Front desk, housekeeping, billing and the night audit, working from the same live picture of your hotel.</p>
+            <ul class="pms-auth-points">
+                <li><i class="bi bi-grid-3x3"></i><span>Live room status shared by the front desk and housekeeping</span></li>
+                <li><i class="bi bi-journal-check"></i><span>Folios that are never edited, only corrected, with every change on record</span></li>
+                <li><i class="bi bi-moon-stars"></i><span>A night audit that closes the day and posts every room once</span></li>
+            </ul>
+        </div>
+        <div class="pms-auth-foot">Hotel property management system</div>
+    </aside>
+    <main class="pms-auth-panel" role="main">
+        @RenderBody()
+    </main>
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

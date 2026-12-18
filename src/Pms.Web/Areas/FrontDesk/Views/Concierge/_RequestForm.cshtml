@@ -1,0 +1,37 @@
+@model ConciergeFormViewModel
+<form method="post" asp-action="Save" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">@(Model.Id is null ? "New concierge request" : "Edit request")</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Version" />
+        <div class="mb-3">
+            <label asp-for="ReservationId" class="form-label"></label>
+            @if (Model.Id is null)
+            {
+                <select asp-for="ReservationId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("Lookup")">
+                    @if (Model.ReservationId is { } rid) { <option value="@rid" selected>@(Model.ReservationText ?? "Selected reservation")</option> }
+                </select>
+            }
+            else
+            {
+                <input type="hidden" asp-for="ReservationId" /><input type="hidden" asp-for="ReservationText" /><div class="form-control-plaintext">@Model.ReservationText</div>
+            }
+            <span asp-validation-for="ReservationId" class="text-danger small"></span>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-6"><label asp-for="Type" class="form-label"></label><select asp-for="Type" class="form-select" asp-items="Model.TypeOptions"></select></div>
+            <div class="col-6"><label asp-for="VendorId" class="form-label"></label><select asp-for="VendorId" class="form-select" asp-items="Model.VendorOptions"><option value="">No vendor</option></select></div>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-8"><label asp-for="ServiceAtLocal" class="form-label"></label><input asp-for="ServiceAtLocal" type="datetime-local" class="form-control" /><span asp-validation-for="ServiceAtLocal" class="text-danger small"></span></div>
+            <div class="col-4"><label asp-for="Persons" class="form-label"></label><input asp-for="Persons" type="number" min="1" max="99" class="form-control" /><span asp-validation-for="Persons" class="text-danger small"></span></div>
+        </div>
+        <div class="mb-3"><label asp-for="Details" class="form-label"></label><textarea asp-for="Details" class="form-control" rows="2" maxlength="1000"></textarea><span asp-validation-for="Details" class="text-danger small"></span></div>
+        <div class="row g-2 align-items-end">
+            <div class="col-5"><label asp-for="Price" class="form-label"></label><input asp-for="Price" type="number" step="0.01" min="0" class="form-control" /><span asp-validation-for="Price" class="text-danger small"></span></div>
+            <div class="col-7"><div class="form-check"><input asp-for="PostToFolio" class="form-check-input" /><label asp-for="PostToFolio" class="form-check-label"></label></div></div>
+        </div>
+        <span asp-validation-for="PostToFolio" class="text-danger small"></span>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Save</button></div>
+</form>

@@ -1,0 +1,26 @@
+@using Pms.Web.Areas.Admin.Models
+@model LogsIndexViewModel
+@{ ViewData["Title"] = "Interface call log"; }
+<partial name="_InterfacesNav" />
+<h1 class="h3 mb-3"><i class="bi bi-list-ul me-2"></i>Call log</h1>
+<p class="text-body-secondary small">Every call to and from a vendor, redacted (no secrets, card numbers or contact details). Kept 90 days.</p>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Logs" class="row g-2 align-items-end mb-3" data-pms-list-filter="#log-list" role="search">
+            <div class="col-md-4"><label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Operation, path or error" data-pms-search autocomplete="off" /></div>
+            <div class="col-md-3"><label for="kind" class="form-label small text-body-secondary">Interface</label>
+                <select id="kind" name="kind" class="form-select" asp-items='IntFormat.Kinds(Model.Kind, "Any interface")'></select></div>
+            <div class="col-md-3"><label for="success" class="form-label small text-body-secondary">Result</label>
+                <select id="success" name="success" class="form-select">
+                    <option value="" selected="@(Model.Success is null)">Any</option>
+                    <option value="true" selected="@(Model.Success == true)">Succeeded</option>
+                    <option value="false" selected="@(Model.Success == false)">Failed</option>
+                </select></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="log-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_LogList" model="Model" /></div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/admin/interfaces.js" asp-append-version="true"></script> }

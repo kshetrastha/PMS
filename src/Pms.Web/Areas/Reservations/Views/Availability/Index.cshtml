@@ -1,0 +1,80 @@
+@model AvailabilityViewModel
+@{ ViewData["Title"] = "Availability"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-calendar-range me-2"></i>Availability</h1>
+    <div class="small text-body-secondary">Business date @ResFormat.Date(Model.BusinessDate)</div>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-md-3">
+        <label for="from" class="form-label small text-body-secondary">From</label>
+        <input id="from" name="from" type="date" class="form-control" value="@ResFormat.Iso(Model.From)" />
+    </div>
+    <div class="col-md-2">
+        <label for="days" class="form-label small text-body-secondary">Days</label>
+        <select id="days" name="days" class="form-select" data-pms-autosubmit>
+            @foreach (var d in new[] { 7, 14, 21, 31 }) { <option value="@d" selected="@(Model.Days == d)">@d</option> }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label for="channelId" class="form-label small text-body-secondary">Sellable for</label>
+        <select id="channelId" name="channelId" class="form-select" asp-items="Model.ChannelOptions" data-pms-autosubmit></select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-secondary">Show</button>
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-from="@ResFormat.Iso(Model.From.AddDays(-Model.Days))" asp-route-days="@Model.Days" asp-route-channelId="@Model.ChannelId" aria-label="Previous period"><i class="bi bi-chevron-left"></i></a>
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-from="@ResFormat.Iso(Model.From.AddDays(Model.Days))" asp-route-days="@Model.Days" asp-route-channelId="@Model.ChannelId" aria-label="Next period"><i class="bi bi-chevron-right"></i></a>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle text-center mb-0 pms-availability">
+            <thead class="table-light">
+            <tr>
+                <th class="text-start">Room type</th>
+                @foreach (var d in Model.Dates)
+                {
+                    <th class="small @(d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "text-primary" : "")" scope="col">@d.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)<br />@d.Day</th>
+                }
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="@(Model.Dates.Count + 1)" class="text-body-secondary py-4">No active room types.</td></tr>
+            }
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <th class="text-start text-nowrap" scope="row">@row.Code <span class="small text-body-secondary fw-normal">/ @row.Physical</span></th>
+                    @foreach (var c in row.Cells)
+                    {
+                        <td class="@c.Css" title="@c.Tooltip">
+                            @if (Model.CanCreate && c.Sellable > 0 && c.Date >= Model.BusinessDate)
+                            {
+                                <a asp-controller="Reservations" asp-action="New" asp-route-arrival="@ResFormat.Iso(c.Date)" asp-route-departure="@ResFormat.Iso(c.Date.AddDays(1))"
+                                   asp-route-roomTypeId="@row.RoomTypeId" asp-route-channelId="@Model.ChannelId" class="fw-semibold text-decoration-none">@c.Sellable</a>
+                            }
+                            else { <span class="fw-semibold">@c.Sellable</span> }
+                            @if (c.Sellable != c.Available) { <div class="small text-body-secondary">(@c.Available)</div> }
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+            <tfoot class="table-light">
+            <tr>
+                <th class="text-start small">Occupancy</th>
+                @foreach (var o in Model.Occupancy) { <td class="small">@o.ToString("0")%</td> }
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+<p class="small text-body-secondary mt-2">
+    Each cell is the rooms that can be sold: physical − out of order − sold − held − unpicked group blocks − hard channel allocations.
+    With a channel selected, its own hard allocation is added and a soft allocation caps it; the general figure is then shown in brackets.
+    Yellow: sold out. Red: overbooked. Click a number to book.
+</p>

@@ -1,0 +1,24 @@
+# Reverse proxy and TLS (automatic certificates). Two host names:
+#   PMS_WEB_HOST  the staff UI (Pms.Web)
+#   PMS_API_HOST  only what must be reachable from outside: the booking engine, vendor interfaces, webhooks and the
+#                 live room-status hub (the staff browser connects to it). Everything else on the API answers 404 here:
+#                 staff traffic reaches the API through Pms.Web on the internal network.
+{
+	email {$ACME_EMAIL}
+}
+
+{$PMS_WEB_HOST} {
+	encode zstd gzip
+	reverse_proxy web:8080
+}
+
+{$PMS_API_HOST} {
+	encode zstd gzip
+	@public path /api/v1/public/ibe/* /api/v1/interfaces/* /api/v1/webhooks/* /hubs/*
+	handle @public {
+		reverse_proxy api:8080
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

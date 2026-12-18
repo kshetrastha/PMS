@@ -1,0 +1,65 @@
+@model PagerViewModel
+@* Shared pager. Links are plain GETs (work without JS); site.js intercepts them inside [data-pms-list] and loads the _List partial. *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 pms-pager">
+    <div class="small text-body-secondary">
+        @if (Model.TotalCount == 0)
+        {
+            <text>Showing 0 of 0</text>
+        }
+        else
+        {
+            <text>Showing @Model.FirstItem.ToString("N0")–@Model.LastItem.ToString("N0") of @Model.TotalCount.ToString("N0")</text>
+        }
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+        <form method="get" class="d-flex align-items-center gap-2" data-pms-page-size>
+            @foreach (var (key, value) in Model.Route(1, null))
+            {
+                if (!string.Equals(key, "pageSize", StringComparison.OrdinalIgnoreCase))
+                {
+                    <input type="hidden" name="@key" value="@value" />
+                }
+            }
+            <label for="pageSize-@Model.GetHashCode()" class="small text-body-secondary text-nowrap">Rows</label>
+            <select id="pageSize-@Model.GetHashCode()" name="pageSize" class="form-select form-select-sm" style="width:auto">
+                @foreach (var size in PagedViewModel<object>.PageSizes)
+                {
+                    <option value="@size" selected="@(size == Model.PageSize)">@size</option>
+                }
+            </select>
+            <noscript><button class="btn btn-sm btn-outline-secondary">Go</button></noscript>
+        </form>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Pages">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-all-route-data="@ToStrings(Model.Route(1, null))" data-pms-list-link aria-label="First"><i class="bi bi-chevron-double-left"></i></a>
+                    </li>
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-all-route-data="@ToStrings(Model.Route(Math.Max(1, Model.Page - 1), null))" data-pms-list-link aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @foreach (var p in Model.Window)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")" aria-current="@(p == Model.Page ? "page" : null)">
+                            <a class="page-link" asp-all-route-data="@ToStrings(Model.Route(p, null))" data-pms-list-link>@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-all-route-data="@ToStrings(Model.Route(Math.Min(Model.TotalPages, Model.Page + 1), null))" data-pms-list-link aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-all-route-data="@ToStrings(Model.Route(Model.TotalPages, null))" data-pms-list-link aria-label="Last"><i class="bi bi-chevron-double-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+@functions {
+    private static Dictionary<string, string> ToStrings(Microsoft.AspNetCore.Routing.RouteValueDictionary values) =>
+        values.Where(kv => kv.Value is not null)
+              .ToDictionary(kv => kv.Key, kv => kv.Value is bool b ? (b ? "true" : "false") : Convert.ToString(kv.Value, System.Globalization.CultureInfo.InvariantCulture)!);
+}

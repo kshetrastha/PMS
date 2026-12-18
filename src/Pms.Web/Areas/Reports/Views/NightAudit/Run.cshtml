@@ -1,0 +1,74 @@
+@model AuditRunPageViewModel
+@{ ViewData["Title"] = "Night audit"; var run = Model.Run; }
+<partial name="_RptNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">Night audit · @RptFormat.Date(run.BusinessDate)</h1>
+        <div class="small text-body-secondary">@run.Trigger run@(run.StartedBy is null ? "" : " by " + run.StartedBy), started
+            <time data-pms-local-time datetime="@RptFormat.Iso(run.StartedAtUtc)">@RptFormat.Utc(run.StartedAtUtc)</time>
+            @if (run.OverrideReason is not null) { <span>· warnings overridden: @run.OverrideReason</span> }</div>
+    </div>
+    <span id="audit-status" class="badge fs-6 @run.StatusClass">@run.StatusText</span>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header fw-semibold">Steps</div>
+            <ol id="audit-steps" class="list-group list-group-flush list-group-numbered" data-pms-audit-state="@Url.Action("State", new { id = run.Id })"
+                data-pms-audit-active="@(run.Active ? "true" : "false")" aria-live="polite">
+                @foreach (var s in Model.Steps)
+                {
+                    <li class="list-group-item d-flex gap-2" data-pms-step="@s.Step">
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between"><span class="fw-semibold">@s.Title</span><i class="bi @s.Icon" title="@s.Status"></i></div>
+                            <div class="small text-body-secondary" data-pms-step-message>@s.Message@(s.Attempts > 1 ? $" (attempt {s.Attempts})" : "")@(s.Duration is null ? "" : $" · {s.Duration}")</div>
+                        </div>
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        @if (run.Status == AuditRunStatus.WaitingForOverride)
+        {
+            <div class="card mb-3 border-warning">
+                <div class="card-header fw-semibold">The pre-checks need a decision</div>
+                <div class="card-body">
+                    <div class="mb-3"><partial name="_Warnings" model="Model.Warnings" /></div>
+                    <form method="post" asp-action="Override" asp-route-id="@run.Id">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <textarea asp-for="Reason" class="form-control mb-2" rows="2" required></textarea>
+                        <button type="submit" class="btn btn-warning"><i class="bi bi-play-fill me-1"></i>Continue the audit</button>
+                    </form>
+                </div>
+            </div>
+        }
+        @if (run.Status == AuditRunStatus.Failed)
+        {
+            <div class="card mb-3 border-danger">
+                <div class="card-body">
+                    <p>A step failed. Nothing of that step was saved; steps already completed are not run again.</p>
+                    <form method="post" asp-action="Resume" asp-route-id="@run.Id">
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-arrow-clockwise me-1"></i>Resume from the failed step</button>
+                    </form>
+                </div>
+            </div>
+        }
+        @if (run.Status == AuditRunStatus.Completed)
+        {
+            <div class="card mb-3 border-success">
+                <div class="card-body">
+                    <p class="mb-2"><i class="bi bi-check-circle-fill text-success me-1"></i>@RptFormat.Date(run.BusinessDate) is closed.</p>
+                    @if (run.HasPack && Model.CanReadFinancial)
+                    {
+                        <a class="btn btn-outline-primary" asp-action="Pack" asp-route-id="@run.Id"><i class="bi bi-file-earmark-pdf me-1"></i>Download the audit pack</a>
+                    }
+                </div>
+            </div>
+        }
+        <a asp-action="Index" class="small">Back to the night audit</a>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/reports/night-audit.js" asp-append-version="true"></script>
+}

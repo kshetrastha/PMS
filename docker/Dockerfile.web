@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+# Pms.Web: the MVC UI over the API. Build from the repository root:
+#   docker build -f docker/Dockerfile.web -t pms-web .
+# No database and no secrets. Data Protection keys (sign-in cookies) go to /data/keys: mount a volume there.
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY src/Pms.Contracts/Pms.Contracts.csproj src/Pms.Contracts/
+COPY src/Pms.Web/Pms.Web.csproj src/Pms.Web/
+RUN dotnet restore src/Pms.Web/Pms.Web.csproj
+COPY src/Pms.Contracts/ src/Pms.Contracts/
+COPY src/Pms.Web/ src/Pms.Web/
+# The build restores wwwroot/lib with LibMan (jsDelivr): the build stage needs network access.
+RUN dotnet publish src/Pms.Web/Pms.Web.csproj -c Release -o /app --no-restore -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+RUN mkdir -p /data/keys && chown -R $APP_UID /data
+WORKDIR /app
+COPY --from=build /app ./
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_HTTP_PORTS=8080 \
+    DOTNET_RUNNING_IN_CONTAINER=true \
+    DataProtection__KeysPath=/data/keys
+USER $APP_UID
+EXPOSE 8080
+VOLUME ["/data/keys"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["dotnet", "Pms.Web.dll", "--healthcheck"]
+ENTRYPOINT ["dotnet", "Pms.Web.dll"]

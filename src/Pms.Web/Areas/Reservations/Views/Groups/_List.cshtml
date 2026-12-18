@@ -1,0 +1,34 @@
+@model GroupIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="code" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Code</th>
+            <th pms-sort="name" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Name</th>
+            <th pms-sort="arrival" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Stay</th>
+            <th pms-sort="cutOff" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Cut-off</th>
+            <th style="min-width:12rem">Pickup</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="6" class="text-center text-body-secondary py-5">No groups match these filters.</td></tr> }
+        @foreach (var g in list.Items)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@g.Id" class="fw-semibold">@g.Code</a></td>
+                <td>@g.Name@if (g.Organiser is not null) { <div class="small text-body-secondary">@g.Organiser</div> }</td>
+                <td class="small text-nowrap">@ResFormat.Stay(g.Arrival, g.Departure)</td>
+                <td class="small text-nowrap">@ResFormat.Date(g.CutOff)</td>
+                <td>
+                    <div class="progress" role="progressbar" aria-label="Pickup" aria-valuenow="@g.PickupPercent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:@(Math.Min(100, g.PickupPercent))%"></div></div>
+                    <div class="small text-body-secondary">@g.Picked of @g.Blocked room nights</div>
+                </td>
+                <td><span class="badge @ResFormat.Badge(g.Status)">@g.Status</span>@if (g.MasterBilling) { <span class="badge text-bg-light border ms-1">Master bill</span> }</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

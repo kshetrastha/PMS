@@ -1,0 +1,10 @@
+@model MyTasksViewModel
+@{ ViewData["Title"] = "My tasks"; }
+<partial name="_HkNav" />
+<div id="my-tasks" data-pms-live="tasksChanged" style="max-width:36rem">
+    <partial name="_Tasks" model="Model" />
+</div>
+@section Scripts {
+    <partial name="_HkScripts" />
+    <script src="~/js/pages/housekeeping/housekeeping.js" asp-append-version="true"></script>
+}

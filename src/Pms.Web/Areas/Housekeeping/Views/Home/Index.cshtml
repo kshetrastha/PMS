@@ -1,0 +1,50 @@
+@model BoardViewModel
+@{ ViewData["Title"] = "Room status"; }
+<partial name="_HkNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Room status <small class="text-body-secondary fs-6">@Model.BusinessDate</small></h1>
+    @if (Model.Rights.MaintenanceCreate)
+    {
+        <button type="button" class="btn btn-outline-primary" data-pms-modal="@Url.Action("Create", "Maintenance")"><i class="bi bi-tools me-1"></i>Report a problem</button>
+    }
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end mb-3" data-pms-list-filter="#room-board" role="search">
+            <div class="col-6 col-md-2">
+                <label for="floor" class="form-label small text-body-secondary">Floor</label>
+                <select id="floor" name="floor" class="form-select" asp-items="Model.FloorOptions"><option value="">All floors</option></select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="occupancy" class="form-label small text-body-secondary">Occupancy</label>
+                <select id="occupancy" name="occupancy" class="form-select" asp-items="HkFormat.Options<Occupancy>(o => o.ToString(), Model.Filter.Occupancy)"><option value="">Any</option></select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="housekeeping" class="form-label small text-body-secondary">Housekeeping</label>
+                <select id="housekeeping" name="housekeeping" class="form-select" asp-items="HkFormat.Options<HousekeepingState>(HkFormat.Housekeeping, Model.Filter.Housekeeping)"><option value="">Any</option></select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="operational" class="form-label small text-body-secondary">Service</label>
+                <select id="operational" name="operational" class="form-select" asp-items="HkFormat.Options<RoomOperationalStatus>(HkFormat.Service, Model.Filter.Operational)"><option value="">Any</option></select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="flag" class="form-label small text-body-secondary">Show</label>
+                <select id="flag" name="flag" class="form-select">
+                    <option value="">All rooms</option>
+                    <option value="dueout" selected="@(Model.Filter.Flag == "dueout")">Due out</option>
+                    <option value="arriving" selected="@(Model.Filter.Flag == "arriving")">Arriving</option>
+                    <option value="ready" selected="@(Model.Filter.Flag == "ready")">Ready to sell</option>
+                    <option value="dnd" selected="@(Model.Filter.Flag == "dnd")">Do not disturb</option>
+                    <option value="ticket" selected="@(Model.Filter.Flag == "ticket")">Open ticket</option>
+                </select>
+            </div>
+            <div class="col-md-1"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="room-board" data-pms-list data-pms-live="roomStatus tasksChanged ticketsChanged" aria-live="polite">
+            <partial name="_Grid" model="Model" />
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_HkScripts" />
+}

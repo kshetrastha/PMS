@@ -1,0 +1,45 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_AuthLayout";
+}
+<div class="pms-auth-form">
+    <div class="pms-auth-mobile-brand">
+        <span class="pms-brand-mark" aria-hidden="true"><i class="bi bi-building"></i></span>
+        <span class="pms-brand-name">PMS</span>
+    </div>
+
+    <h1>Sign in</h1>
+    <p class="text-body-secondary mb-4">Use the user name your administrator gave you.</p>
+
+    <form method="post" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="mb-3">
+            <label asp-for="UserName" class="form-label"></label>
+            <input asp-for="UserName" class="form-control" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus />
+            <span asp-validation-for="UserName" class="text-danger small"></span>
+        </div>
+        <div class="mb-4">
+            <label asp-for="Password" class="form-label"></label>
+            <div class="pms-password">
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <button type="button" class="pms-icon-btn pms-password-toggle" data-pms-password-toggle aria-label="Show password" aria-pressed="false">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+            </div>
+            <span asp-validation-for="Password" class="text-danger small"></span>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" data-pms-submit>
+            <span class="pms-submit-label">Sign in</span>
+        </button>
+    </form>
+
+    <p class="small text-body-secondary mt-4 mb-0">
+        <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Your account locks for a while after 5 wrong passwords. Forgotten it? Ask your administrator.
+    </p>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/account/login.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,18 @@
+@model DuplicateCheckViewModel
+@if (Model.Matches.Count > 0)
+{
+    <div class="alert alert-warning mb-0" role="status">
+        <div class="fw-semibold mb-2"><i class="bi bi-exclamation-triangle me-1"></i>This guest may already have a profile</div>
+        <ul class="list-unstyled small mb-2">
+            @foreach (var m in Model.Matches)
+            {
+                <li class="mb-1">
+                    <span class="badge @GuestFormat.BandClass(m.Band) me-1">@m.Score</span>
+                    <a asp-action="Details" asp-route-id="@m.GuestId" target="_blank" rel="noopener" class="fw-semibold">@m.Name</a>
+                    <span class="text-body-secondary">— @m.Reasons@(m.Email is null ? "" : $" · {m.Email}")@(m.Phone is null ? "" : $" · {m.Phone}")</span>
+                </li>
+            }
+        </ul>
+        <div class="small">Open an existing profile instead, or save anyway: duplicates can be merged later.</div>
+    </div>
+}

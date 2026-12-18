@@ -1,0 +1,17 @@
+@using Pms.Web.Areas.Admin.Models
+@model ClientFormViewModel
+@{ ViewData["Title"] = "New API key"; }
+<partial name="_InterfacesNav" />
+<h1 class="h3 mb-3"><i class="bi bi-key me-2"></i>New API key</h1>
+<div class="card" style="max-width: 40rem">
+    <form method="post" asp-action="NewClient" class="card-body" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+        <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" maxlength="128" placeholder="e.g. Restaurant POS" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="Kind" class="form-label"></label><select asp-for="Kind" class="form-select" asp-items="Model.KindOptions"></select>
+            <div class="form-text">The key gets that interface's role only, for the selected property.</div></div>
+        <div class="form-check mb-3"><input asp-for="RequireSignature" class="form-check-input" /><label asp-for="RequireSignature" class="form-check-label"></label>
+            <div class="form-text">Recommended for server-to-server vendors. A booking engine key used from a browser cannot keep a secret: leave it off there.</div></div>
+        <button type="submit" class="btn btn-primary">Create key</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>

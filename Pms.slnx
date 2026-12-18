@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pms.Domain/Pms.Domain.csproj" />
+    <Project Path="src/Pms.Contracts/Pms.Contracts.csproj" />
+    <Project Path="src/Pms.Application/Pms.Application.csproj" />
+    <Project Path="src/Pms.Infrastructure/Pms.Infrastructure.csproj" />
+    <Project Path="src/Pms.Api/Pms.Api.csproj" />
+    <Project Path="src/Pms.Web/Pms.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pms.UnitTests/Pms.UnitTests.csproj" />
+    <Project Path="tests/Pms.IntegrationTests/Pms.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/solution items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="docker-compose.yml" />
+    <File Path="CLAUDE.md" />
+  </Folder>
+</Solution>

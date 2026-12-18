@@ -1,0 +1,45 @@
+@model StayPanelViewModel
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Stay changes</span>
+        <div class="d-flex flex-wrap gap-1">
+            @if (Model.CanExtend) { <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("Extend", "Stay", new { id = Model.Id })" data-pms-reload-page="true"><i class="bi bi-calendar-plus me-1"></i>Extend</button> }
+            @if (Model.CanLateCheckOut) { <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("LateCheckOut", "Stay", new { id = Model.Id })" data-pms-reload-page="true"><i class="bi bi-clock-history me-1"></i>Late check-out</button> }
+        </div>
+    </div>
+    @if (Model.CanMove || Model.CanRates)
+    {
+        <ul class="list-group list-group-flush small">
+            @foreach (var l in Model.Lines)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>Line @l.Line @(l.Room is null ? "" : $"· room {l.Room}")</span>
+                    <span class="d-flex gap-1">
+                        @if (Model.CanMove && l.Room is not null) { <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Move", "Stay", new { id = Model.Id, lineId = l.LineId })" data-pms-reload-page="true">Move room</button> }
+                        @if (Model.CanRates) { <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Rates", "Stay", new { id = Model.Id, lineId = l.LineId })" data-pms-reload-page="true">Change rate</button> }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Split)
+    {
+        <div class="card-body border-top small">
+            <div class="fw-semibold mb-1">Rate plans by night</div>
+            @foreach (var s in Model.Segments) { <div>Line @s.Line · @s.Nights · @s.RatePlan · @s.Total</div> }
+        </div>
+    }
+    @if (Model.Changes.Count > 0)
+    {
+        <ul class="list-group list-group-flush small border-top">
+            @foreach (var c in Model.Changes)
+            {
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between"><span><i class="bi @c.Icon me-1"></i>@c.Text @if (c.Amount is not null) { <span class="text-body-secondary">(@c.Amount)</span> }</span>
+                        <time data-pms-local-time datetime="@c.AtIso">@c.AtText</time></div>
+                    <div class="text-body-secondary">@c.Reason @(c.User is null ? "" : $"· {c.User}")</div>
+                </li>
+            }
+        </ul>
+    }
+</div>

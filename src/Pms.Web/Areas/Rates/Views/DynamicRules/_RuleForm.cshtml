@@ -1,0 +1,80 @@
+@model DynamicRuleFormViewModel
+<form method="post" asp-area="Rates" asp-controller="DynamicRules" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New dynamic pricing rule" : $"Edit {Model.Name}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Kind" class="form-label"></label>
+                <select asp-for="Kind" asp-items="Model.KindOptions" class="form-select" id="rule-kind"></select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="RatePlanId" class="form-label"></label>
+                <select asp-for="RatePlanId" asp-items="Model.PlanOptions" class="form-select"></select>
+                <span asp-validation-for="RatePlanId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="RoomTypeId" class="form-label"></label>
+                <select asp-for="RoomTypeId" asp-items="Model.RoomTypeOptions" class="form-select"></select>
+                <span asp-validation-for="RoomTypeId" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6" data-pms-show-when="#rule-kind" data-pms-show-values="Occupancy">
+                <label asp-for="OccupancyFrom" class="form-label"></label>
+                <input asp-for="OccupancyFrom" class="form-control" step="0.01" min="0" max="100" />
+                <span asp-validation-for="OccupancyFrom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6" data-pms-show-when="#rule-kind" data-pms-show-values="Occupancy">
+                <label asp-for="OccupancyTo" class="form-label"></label>
+                <input asp-for="OccupancyTo" class="form-control" step="0.01" min="0" max="100" />
+                <span asp-validation-for="OccupancyTo" class="text-danger small"></span>
+            </div>
+            <div class="col-12" data-pms-show-when="#rule-kind" data-pms-show-values="DayOfWeek">
+                <label class="form-label">Days</label>
+                <partial name="_DaysOfWeek" model='("Days", (IReadOnlyCollection<DayOfWeek>)Model.Days, "")' />
+                <span asp-validation-for="Days" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6" data-pms-show-when="#rule-kind" data-pms-show-values="LeadTime">
+                <label asp-for="LeadDaysFrom" class="form-label"></label>
+                <input asp-for="LeadDaysFrom" class="form-control" min="0" />
+                <span asp-validation-for="LeadDaysFrom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6" data-pms-show-when="#rule-kind" data-pms-show-values="LeadTime">
+                <label asp-for="LeadDaysTo" class="form-label"></label>
+                <input asp-for="LeadDaysTo" class="form-control" min="0" />
+                <div class="form-text">Days between the business date and arrival. Empty = no upper limit.</div>
+                <span asp-validation-for="LeadDaysTo" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="AdjustmentType" class="form-label"></label>
+                <select asp-for="AdjustmentType" asp-items="Model.AdjustmentOptions" class="form-select"></select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="AdjustmentValue" class="form-label"></label>
+                <input asp-for="AdjustmentValue" class="form-control" step="0.01" />
+                <span asp-validation-for="AdjustmentValue" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Priority" class="form-label"></label>
+                <input asp-for="Priority" class="form-control" min="0" max="1000" />
+            </div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12">
+                    <div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+                </div>
+            }
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

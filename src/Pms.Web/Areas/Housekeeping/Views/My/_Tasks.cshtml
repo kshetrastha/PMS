@@ -1,0 +1,48 @@
+@model MyTasksViewModel
+@{ var back = Url.Action("Index"); }
+<h1 class="h4">My tasks</h1>
+<p class="text-body-secondary">@Model.Name · @Model.Open open · about @Model.Minutes min</p>
+@if (Model.Tasks.Count == 0)
+{
+    <div class="text-center text-body-secondary py-5"><i class="bi bi-cup-hot fs-2 d-block mb-2"></i>No tasks assigned to you today.</div>
+}
+@foreach (var t in Model.Tasks)
+{
+    <div class="card mb-2 @(t.Open ? "" : "opacity-50")">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="fs-4 fw-bold">@t.Room</span>
+                <span><span class="badge @t.RoomCodeClass">@t.RoomCode</span> <span class="badge @t.PriorityClass">@t.Priority</span></span>
+            </div>
+            <div>@t.TypeLabel · @t.Minutes min · <strong>@t.StatusLabel</strong></div>
+            @if (t.Arrival) { <div class="text-danger small"><i class="bi bi-box-arrow-in-right me-1"></i>Guest arriving @(t.Eta is null ? "today" : $"at {t.Eta}") @(t.Vip ? "(VIP)" : "")</div> }
+            @if (t.GuestInRoom) { <div class="small text-body-secondary"><i class="bi bi-person-fill me-1"></i>Guest in room</div> }
+            @if (t.Notes is not null) { <div class="small text-body-secondary">@t.Notes</div> }
+            @if (t.Open)
+            {
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    @if (t.Status != HousekeepingTaskStatus.InProgress)
+                    {
+                        <form method="post" asp-action="Start"><input type="hidden" name="taskId" value="@t.Id" /><input type="hidden" name="returnUrl" value="@back" />
+                            <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-play-fill me-1"></i>Start</button></form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="Finish"><input type="hidden" name="taskId" value="@t.Id" /><input type="hidden" name="returnUrl" value="@back" />
+                            <button type="submit" class="btn btn-success btn-lg"><i class="bi bi-check-lg me-1"></i>Finish</button></form>
+                    }
+                    <form method="post" asp-action="Dnd"><input type="hidden" name="taskId" value="@t.Id" /><input type="hidden" name="returnUrl" value="@back" />
+                        <button type="submit" class="btn btn-outline-secondary btn-lg"><i class="bi bi-sign-stop me-1"></i>DND</button></form>
+                </div>
+                <details class="mt-2">
+                    <summary class="small text-body-secondary">Skip this task</summary>
+                    <form method="post" asp-action="Skip" class="d-flex gap-2 mt-2">
+                        <input type="hidden" name="taskId" value="@t.Id" /><input type="hidden" name="returnUrl" value="@back" />
+                        <input type="text" name="reason" class="form-control" placeholder="Reason" maxlength="1000" required aria-label="Reason for skipping" />
+                        <button type="submit" class="btn btn-outline-danger">Skip</button>
+                    </form>
+                </details>
+            }
+        </div>
+    </div>
+}

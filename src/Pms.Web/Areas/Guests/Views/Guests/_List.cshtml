@@ -1,0 +1,44 @@
+@model GuestIndexViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+}
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="lastName" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Nationality</th>
+            <th>Company</th>
+            <th pms-sort="vipLevel" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">VIP</th>
+            <th>Loyalty</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr><td colspan="8" class="text-center text-body-secondary py-5"><i class="bi bi-person-x fs-2 d-block mb-2"></i>No guests match these filters.</td></tr>
+        }
+        @foreach (var g in list.Items)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@g.Id" class="fw-semibold">@g.Name</a></td>
+                <td class="small">@g.Email</td>
+                <td class="small text-nowrap">@g.Phone</td>
+                <td class="small">@g.Nationality</td>
+                <td class="small">@g.Company</td>
+                <td>@if (g.VipLevel > 0) { <span class="badge text-bg-warning">VIP @g.VipLevel</span> }</td>
+                <td class="small">@(g.Tier == LoyaltyTier.None ? "" : GuestFormat.Label(g.Tier))</td>
+                <td>
+                    @if (g.IsMerged) { <span class="badge text-bg-secondary">Merged</span> }
+                    else { <partial name="_ActiveBadge" model="g.IsActive" /> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

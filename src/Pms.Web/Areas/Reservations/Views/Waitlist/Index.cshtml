@@ -1,0 +1,22 @@
+@model WaitlistIndexViewModel
+@{ ViewData["Title"] = "Waitlist"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-list-ol me-2"></i>Waitlist</h1>
+    @if (Model.CanManage) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#waitlist-list"><i class="bi bi-plus-lg me-1"></i>Add request</button> }
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#waitlist-list" role="search">
+            <div class="col-md-5"><label for="search" class="form-label small text-body-secondary">Search</label><input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Contact name or email" data-pms-search autocomplete="off" /></div>
+            <div class="col-md-3"><label for="status" class="form-label small text-body-secondary">Status</label><select id="status" name="status" class="form-select" asp-items="Model.StatusOptions"></select></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="waitlist-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_List" model="Model" /></div>
+        <p class="small text-body-secondary mt-2 mb-0">Requests turn <span class="badge text-bg-success">Available</span> as soon as rooms open up (checked every 15 minutes and after every cancellation); call the guest and book.</p>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/reservations/reservations.js" asp-append-version="true"></script>
+}

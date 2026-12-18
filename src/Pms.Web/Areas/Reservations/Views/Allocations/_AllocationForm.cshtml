@@ -1,0 +1,26 @@
+@model AllocationFormViewModel
+@{ var days = new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }; }
+<form method="post" asp-controller="Allocations" asp-action="Set" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">Set channel allocation</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="ChannelId" class="form-label"></label><select asp-for="ChannelId" asp-items="Model.ChannelOptions" class="form-select"></select></div>
+            <div class="col-md-6"><label asp-for="RoomTypeId" class="form-label"></label><select asp-for="RoomTypeId" asp-items="Model.RoomTypeOptions" class="form-select"></select></div>
+            <div class="col-md-6"><label asp-for="From" class="form-label"></label><input asp-for="From" type="date" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="To" class="form-label">To (last night)</label><input asp-for="To" type="date" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Rooms" class="form-label"></label><input asp-for="Rooms" type="number" class="form-control" /><div class="form-text">0 clears.</div></div>
+            <div class="col-md-4"><label asp-for="Mode" class="form-label"></label><select asp-for="Mode" asp-items="Model.ModeOptions" class="form-select"></select></div>
+            <div class="col-md-4"><label asp-for="ReleaseDays" class="form-label"></label><input asp-for="ReleaseDays" type="number" class="form-control" /></div>
+            <div class="col-12">
+                <div class="form-label">Only on (none ticked: every day)</div>
+                @for (var i = 0; i < 7; i++)
+                {
+                    <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="wd@(i)" name="Weekdays" value="@i" checked="@Model.Weekdays.Contains(i)" /><label class="form-check-label" for="wd@(i)">@days[i]</label></div>
+                }
+            </div>
+        </div>
+        <div class="form-text mt-2">A hard allocation sets rooms aside for the channel until the release date and is checked against availability. A soft allocation only caps what the channel may sell (unless the channel is on free sell).</div>
+    </div>
+    <partial name="_ModalFooter" model="(string?)null" />
+</form>

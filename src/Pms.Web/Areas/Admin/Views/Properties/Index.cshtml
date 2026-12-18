@@ -1,0 +1,48 @@
+@using Pms.Web.Areas.Admin.Models
+@model PropertiesIndexViewModel
+@{ ViewData["Title"] = "Properties"; }
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-buildings me-2"></i>Properties</h1>
+    <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload-page="true">
+        <i class="bi bi-plus-lg me-1"></i>New property
+    </button>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+            <tr><th>Code</th><th>Name</th><th></th><th><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+            @if (Model.Properties.Count == 0)
+            {
+                <tr><td colspan="4" class="text-center text-body-secondary py-5">You have no property access.</td></tr>
+            }
+            @foreach (var p in Model.Properties)
+            {
+                var selected = p.Id == Model.SelectedPropertyId;
+                <tr>
+                    <td class="fw-semibold">@p.Code</td>
+                    <td>@p.Name</td>
+                    <td>@if (selected) { <span class="badge text-bg-primary">Selected</span> }</td>
+                    <td class="text-end">
+                        @if (selected)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="PropertySettings" asp-action="Index"><i class="bi bi-gear"></i> Settings</a>
+                        }
+                        else
+                        {
+                            <form method="post" asp-area="" asp-controller="Account" asp-action="SwitchProperty" class="d-inline">
+                                <input type="hidden" name="propertyId" value="@p.Id" />
+                                <input type="hidden" name="returnUrl" value="@Url.Action("Index", "PropertySettings", new { area = "Admin" })" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left-right"></i> Switch and open settings</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

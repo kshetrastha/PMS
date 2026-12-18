@@ -1,0 +1,73 @@
+@using Pms.Web.Areas.Admin.Models
+@model UserFormViewModel
+<form method="post" asp-area="Admin" asp-controller="Users" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id"
+      data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New user" : $"Edit {Model.UserName}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="Version" />
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="UserName" class="form-label"></label>
+                @if (Model.IsNew)
+                {
+                    <input asp-for="UserName" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="UserName" class="text-danger small"></span>
+                }
+                else
+                {
+                    <input asp-for="UserName" class="form-control" readonly />
+                }
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DisplayName" class="form-label"></label>
+                <input asp-for="DisplayName" class="form-control" />
+                <span asp-validation-for="DisplayName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Password" class="form-label">@(Model.IsNew ? "Password" : "New password (optional)")</label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="RoleIds" class="form-label"></label>
+                <select asp-for="RoleIds" asp-items="Model.RoleOptions" class="form-select" multiple data-pms-select2></select>
+                <span asp-validation-for="RoleIds" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input asp-for="HasAllProperties" class="form-check-input" />
+                    <label asp-for="HasAllProperties" class="form-check-label"></label>
+                </div>
+            </div>
+            <div class="col-12">
+                <label asp-for="PropertyIds" class="form-label"></label>
+                <select asp-for="PropertyIds" asp-items="Model.PropertyOptions" class="form-select" multiple data-pms-select2></select>
+                <span asp-validation-for="PropertyIds" class="text-danger small"></span>
+            </div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+</form>

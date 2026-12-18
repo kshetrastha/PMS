@@ -1,0 +1,46 @@
+@model RoutingFormViewModel
+<form method="post" asp-action="Routing" asp-route-id="@Model.FolioId" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@("Add routing rule")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <input asp-for="Description" class="form-control" maxlength="128" placeholder="Room and tax to the company" />
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">Charges to route</legend>
+            @foreach (var c in Model.CategoryOptions)
+            {
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="Categories" value="@c.Value" id="cat-@c.Value" checked="@c.Selected" />
+                    <label class="form-check-label" for="cat-@c.Value">@c.Text</label>
+                </div>
+            }
+            <span asp-validation-for="Categories" class="text-danger small d-block"></span>
+        </fieldset>
+        <div class="row g-2 mb-3">
+            <div class="col-8">
+                <label asp-for="TargetFolioId" class="form-label"></label>
+                <select asp-for="TargetFolioId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("Lookup")">
+                    @if (Model.TargetFolioId is { } t) { <option value="@t" selected>@(Model.TargetFolioText ?? "This folio")</option> }
+                </select>
+                <span asp-validation-for="TargetFolioId" class="text-danger small"></span>
+            </div>
+            <div class="col-4">
+                <label asp-for="TargetWindow" class="form-label"></label>
+                <input asp-for="TargetWindow" class="form-control" type="number" min="1" max="8" />
+            </div>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-6"><label asp-for="FromDate" class="form-label"></label><input asp-for="FromDate" class="form-control" type="date" /></div>
+            <div class="col-6"><label asp-for="ToDate" class="form-label"></label><input asp-for="ToDate" class="form-control" type="date" /></div>
+        </div>
+        <div class="form-check">
+            <input asp-for="AllRooms" class="form-check-input" />
+            <label asp-for="AllRooms" class="form-check-label"></label>
+        </div>
+        <div class="form-text">Rules apply to postings made after they are saved. Payments are never routed.</div>
+    </div>
+    <partial name="_ModalFooter" model="@("Add rule")" />
+</form>

@@ -1,0 +1,44 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Dashboard"; }
+
+@if (Model.PropertyName is null)
+{
+    <h1 class="h3 mb-4">Welcome, @Model.DisplayName</h1>
+    <div class="alert alert-warning">You do not have access to any property yet. Ask an administrator to grant access.</div>
+}
+else
+{
+    <section class="pms-hero" id="dashboard" aria-labelledby="dashboard-title">
+        <div class="pms-hero-eyebrow">@Model.BusinessDate?.ToString("dddd")</div>
+        <h1 class="h3" id="dashboard-title">Welcome, @Model.DisplayName</h1>
+        <div class="pms-hero-meta">
+            <span><i class="bi bi-building" aria-hidden="true"></i>Property <strong data-testid="dashboard-property">@Model.PropertyName</strong></span>
+            <span><i class="bi bi-calendar-event" aria-hidden="true"></i>Business date <strong>@Model.BusinessDate?.ToString("d MMMM yyyy")</strong></span>
+            <span><i class="bi bi-globe2" aria-hidden="true"></i>Time zone <strong>@Model.TimeZoneId</strong></span>
+            <span><i class="bi bi-cash-coin" aria-hidden="true"></i>Currency <strong>@Model.CurrencyCode</strong></span>
+        </div>
+    </section>
+
+    @if (Model.Shortcuts.Count == 0)
+    {
+        <p class="text-body-secondary">Your role has no screens yet. Ask an administrator for access.</p>
+    }
+    <div class="d-grid gap-4">
+        @foreach (var group in Model.Shortcuts)
+        {
+            <section class="pms-shortcut-group" aria-label="@group.Title">
+                <h2>@group.Title</h2>
+                <div class="pms-shortcuts">
+                    @foreach (var item in group.Items)
+                    {
+                        <a class="pms-shortcut" asp-area="@(item.Area ?? "")" asp-controller="@item.Controller" asp-action="@item.Action">
+                            <i class="bi @item.Icon" aria-hidden="true"></i>
+                            <span>@item.Title</span>
+                            <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}

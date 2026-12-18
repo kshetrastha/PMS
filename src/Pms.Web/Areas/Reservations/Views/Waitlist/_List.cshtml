@@ -1,0 +1,42 @@
+@model WaitlistIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="name" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Contact</th>
+            <th pms-sort="arrival" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Stay</th>
+            <th>Request</th><th>Free now</th>
+            <th pms-sort="requested" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Requested</th>
+            <th>Status</th><th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="7" class="text-center text-body-secondary py-5">No waitlist requests match these filters.</td></tr> }
+        @foreach (var w in list.Items)
+        {
+            <tr>
+                <td>@w.Contact<div class="small text-body-secondary">@w.Phone @w.Email</div>@if (w.Notes is not null) { <div class="small">@w.Notes</div> }</td>
+                <td class="small text-nowrap">@ResFormat.Stay(w.Arrival, w.Departure)</td>
+                <td class="small">@w.Rooms × @w.RoomType, @w.Adults + @w.Children</td>
+                <td>@if (w.IsOpen) { <span class="@(w.AvailableNow >= w.Rooms ? "text-success fw-semibold" : "text-body-secondary")">@w.AvailableNow</span> }</td>
+                <td class="small">@ResFormat.Date(w.RequestedOn)</td>
+                <td><span class="badge @ResFormat.Badge(w.Status)">@w.Status</span></td>
+                <td class="text-end text-nowrap">
+                    @if (w.IsOpen && Model.CanBook)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" asp-controller="Reservations" asp-action="New" asp-route-waitlistEntryId="@w.Id" asp-route-roomTypeId="@w.RoomTypeId"
+                           asp-route-arrival="@ResFormat.Iso(w.Arrival)" asp-route-departure="@ResFormat.Iso(w.Departure)" asp-route-rooms="@w.Rooms" asp-route-adults="@w.Adults" asp-route-children="@w.Children">Book</a>
+                    }
+                    @if (w.IsOpen && Model.CanManage)
+                    {
+                        <form method="post" asp-action="Close" asp-route-id="@w.Id" class="d-inline" data-pms-confirm="Close this waitlist request?"><button type="submit" class="btn btn-sm btn-outline-secondary">Close</button></form>
+                    }
+                    @if (w.ReservationId is { } rid) { <a class="btn btn-sm btn-link" asp-controller="Reservations" asp-action="Details" asp-route-id="@rid">Booking</a> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

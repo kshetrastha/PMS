@@ -1,0 +1,15 @@
+@using Pms.Web.Areas.Admin.Models
+@model LogDetailViewModel
+<div class="modal-header"><h2 class="modal-title fs-5"><code>@Model.Log.Operation</code> · @IntFormat.Kind(Model.Log.Kind)</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body">
+    <dl class="row small mb-3">
+        <dt class="col-sm-4">When</dt><dd class="col-sm-8">@IntFormat.When(Model.Log.CreatedAtUtc)</dd>
+        <dt class="col-sm-4">Path</dt><dd class="col-sm-8 text-break">@(Model.Log.Path ?? "—")</dd>
+        <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@(Model.Log.StatusCode?.ToString() ?? "—") in @Model.Log.DurationMs ms (attempt @Model.Log.Attempt)</dd>
+        <dt class="col-sm-4">Correlation id</dt><dd class="col-sm-8">@(Model.CorrelationId ?? "—")</dd>
+        @if (Model.Log.Error is not null) { <dt class="col-sm-4">Error</dt><dd class="col-sm-8 text-danger">@Model.Log.Error</dd> }
+    </dl>
+    <h3 class="h6">Request (redacted)</h3><pre class="bg-body-tertiary p-2 small text-wrap text-break" style="max-height: 14rem">@(Model.Request ?? "—")</pre>
+    <h3 class="h6">Response (redacted)</h3><pre class="bg-body-tertiary p-2 small text-wrap text-break" style="max-height: 14rem">@(Model.Response ?? "—")</pre>
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>

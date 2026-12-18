@@ -1,0 +1,37 @@
+@model CompanyFormViewModel
+<form method="post" asp-area="Guests" asp-controller="Companies" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New company or travel agent" : $"Edit {Model.Name}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <div class="row g-3">
+            <div class="col-md-3"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control text-uppercase" autocomplete="off" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="Type" class="form-label"></label><select asp-for="Type" asp-items="Model.TypeOptions" class="form-select" data-pms-company-type></select></div>
+            <div class="col-md-4"><label asp-for="RegistrationNo" class="form-label"></label><input asp-for="RegistrationNo" class="form-control" /><span asp-validation-for="RegistrationNo" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="SstRegistrationNo" class="form-label"></label><input asp-for="SstRegistrationNo" class="form-control" /><span asp-validation-for="SstRegistrationNo" class="text-danger small"></span></div>
+            <div class="col-md-2" data-pms-agent-only><label asp-for="IataNumber" class="form-label"></label><input asp-for="IataNumber" class="form-control" /><span asp-validation-for="IataNumber" class="text-danger small"></span></div>
+            <div class="col-md-2" data-pms-agent-only><label asp-for="CommissionPercent" class="form-label"></label><input asp-for="CommissionPercent" class="form-control" step="0.01" /><span asp-validation-for="CommissionPercent" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="AddressLine1" class="form-label"></label><input asp-for="AddressLine1" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="AddressLine2" class="form-label"></label><input asp-for="AddressLine2" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="State" class="form-label"></label><input asp-for="State" class="form-control" /></div>
+            <div class="col-md-2"><label asp-for="Postcode" class="form-label"></label><input asp-for="Postcode" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="CountryCode" class="form-label"></label><select asp-for="CountryCode" asp-items="Model.CountryOptions" class="form-select" data-pms-select2></select><span asp-validation-for="CountryCode" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="ContactName" class="form-label"></label><input asp-for="ContactName" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="ContactEmail" class="form-label"></label><input asp-for="ContactEmail" class="form-control" /><span asp-validation-for="ContactEmail" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="ContactPhone" class="form-label"></label><input asp-for="ContactPhone" class="form-control" /><span asp-validation-for="ContactPhone" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="DefaultSourceOfBusinessId" class="form-label"></label><select asp-for="DefaultSourceOfBusinessId" asp-items="Model.SourceOptions" class="form-select"></select></div>
+            <div class="col-md-6"><label asp-for="DefaultBusinessSegmentId" class="form-label"></label><select asp-for="DefaultBusinessSegmentId" asp-items="Model.SegmentOptions" class="form-select"></select></div>
+            <div class="col-12"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+            }
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

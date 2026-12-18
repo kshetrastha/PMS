@@ -1,0 +1,190 @@
+@model NewBookingViewModel
+@{
+    ViewData["Title"] = "New booking";
+    var q = Model.Query;
+    string StepCss(int n) => Model.Step == n ? "active" : Model.Step > n ? "text-success" : "disabled";
+}
+<partial name="_ReservationsNav" />
+<h1 class="h3 mb-3"><i class="bi bi-calendar-plus me-2"></i>New booking</h1>
+<ol class="nav nav-pills small mb-3 gap-1" aria-label="Booking steps">
+    <li class="nav-item"><span class="nav-link @StepCss(1)">1. Dates and guests</span></li>
+    <li class="nav-item"><span class="nav-link @StepCss(2)">2. Room type and rate</span></li>
+    <li class="nav-item"><span class="nav-link @StepCss(3)">3. Guest, deposit and confirm</span></li>
+</ol>
+@if (Model.Context is not null) { <div class="alert alert-info py-2">@Model.Context</div> }
+
+@* ---------- Step 1: the stay (a GET, so every step can be bookmarked and the back button works) ---------- *@
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="New" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label for="arrival" class="form-label small text-body-secondary">Arrival</label>
+                <input id="arrival" name="arrival" type="date" class="form-control" min="@ResFormat.Iso(Model.BusinessDate)" value="@ResFormat.Iso(q.Arrival ?? Model.BusinessDate)" required />
+            </div>
+            <div class="col-md-2">
+                <label for="departure" class="form-label small text-body-secondary">Departure</label>
+                <input id="departure" name="departure" type="date" class="form-control" value="@ResFormat.Iso(q.Departure ?? (q.Arrival ?? Model.BusinessDate).AddDays(1))" required />
+            </div>
+            <div class="col-md-1">
+                <label for="adults" class="form-label small text-body-secondary">Adults</label>
+                <input id="adults" name="adults" type="number" min="1" max="10" class="form-control" value="@q.Adults" />
+            </div>
+            <div class="col-md-1">
+                <label for="children" class="form-label small text-body-secondary">Children</label>
+                <input id="children" name="children" type="number" min="0" max="10" class="form-control" value="@q.Children" />
+            </div>
+            <div class="col-md-1">
+                <label for="rooms" class="form-label small text-body-secondary">Rooms</label>
+                <input id="rooms" name="rooms" type="number" min="1" max="10" class="form-control" value="@q.Rooms" />
+            </div>
+            <div class="col-md-3">
+                <label for="channelId" class="form-label small text-body-secondary">Channel</label>
+                <select id="channelId" name="channelId" class="form-select" asp-items="Model.ChannelOptions"></select>
+            </div>
+            @if (q.GroupId is { } g) { <input type="hidden" name="groupId" value="@g" /> }
+            @if (q.HoldId is { } h) { <input type="hidden" name="holdId" value="@h" /> }
+            @if (q.WaitlistEntryId is { } w) { <input type="hidden" name="waitlistEntryId" value="@w" /> }
+            @if (q.RoomTypeId is { } rt) { <input type="hidden" name="roomTypeId" value="@rt" /> }
+            <div class="col-md-2"><button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Find rooms</button></div>
+        </form>
+        @if (Model.SearchError is not null) { <div class="alert alert-danger py-2 mt-3 mb-0">@Model.SearchError</div> }
+    </div>
+</div>
+
+@* ---------- Step 2: room types with a quote per rate plan ---------- *@
+@if (Model.Options is { } options && Model.Form is null)
+{
+    <div class="card mb-3">
+        <div class="card-header">@q.Rooms room(s) · @Model.Nights night(s) · @q.Adults adult(s)@(q.Children > 0 ? $", {q.Children} child(ren)" : "")</div>
+        <div class="list-group list-group-flush">
+            @if (options.Count == 0) { <div class="list-group-item text-body-secondary py-4 text-center">No room types are set up.</div> }
+            @foreach (var o in options.OrderByDescending(o => o.RoomTypeId == q.RoomTypeId))
+            {
+                var bookable = o.FitsOccupancy && o.Available >= q.Rooms;
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div><span class="fw-semibold">@o.Name</span> <span class="text-body-secondary small">(@o.Code, up to @o.MaxOccupancy guests)</span></div>
+                        <div>
+                            @if (!o.FitsOccupancy) { <span class="badge text-bg-secondary">Too many guests for this type</span> }
+                            else if (o.Available <= 0) { <span class="badge text-bg-danger">Sold out</span> }
+                            else if (o.Available < q.Rooms) { <span class="badge text-bg-warning">Only @o.Available left</span> }
+                            else { <span class="badge text-bg-success">@o.Available available</span> }
+                        </div>
+                    </div>
+                    @if (o.Rates.Count == 0) { <div class="small text-body-secondary">No rate plan sells this room type for these dates.</div> }
+                    else
+                    {
+                        <table class="table table-sm mb-0 align-middle">
+                            <tbody>
+                            @foreach (var r in o.Rates)
+                            {
+                                <tr>
+                                    <td class="w-25"><span class="fw-semibold">@r.Code</span> <span class="small text-body-secondary">@r.Name</span></td>
+                                    <td class="small">
+                                        @if (r.Cancellation is not null) { <div>@r.Cancellation</div> }
+                                        @if (r.Deposit is not null) { <div class="text-body-secondary">Deposit @r.Deposit</div> }
+                                        @foreach (var v in r.Violations) { <div class="text-danger"><i class="bi bi-sign-stop me-1"></i>@v</div> }
+                                    </td>
+                                    <td class="text-end text-nowrap"><div class="fw-semibold">@r.TotalText</div><div class="small text-body-secondary">@r.AverageText / night</div></td>
+                                    <td class="text-end">
+                                        @if ((bookable || Model.CanOverbook) && (r.Sellable || Model.CanOverride))
+                                        {
+                                            <a class="btn btn-sm @(bookable && r.Sellable ? "btn-primary" : "btn-outline-warning")"
+                                               href="@Url.Action("New", q.Route(o.RoomTypeId, r.RatePlanId))">@(bookable && r.Sellable ? "Select" : "Select (override)")</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@* ---------- Step 3: guest, deposit and confirmation ---------- *@
+@if (Model.Form is { } f && Model.SelectedRoom is { } room && Model.SelectedRate is { } rate)
+{
+    <form method="post" asp-action="New" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+        @foreach (var (name, value) in new (string, object?)[] { ("Arrival", ResFormat.Iso(f.Arrival)), ("Departure", ResFormat.Iso(f.Departure)), ("Adults", f.Adults),
+                      ("Children", f.Children), ("Rooms", f.Rooms), ("ChannelId", f.ChannelId), ("GroupId", f.GroupId), ("HoldId", f.HoldId),
+                      ("WaitlistEntryId", f.WaitlistEntryId), ("RoomTypeId", f.RoomTypeId), ("RatePlanId", f.RatePlanId),
+                      ("ExpectedTotal", f.ExpectedTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)) })
+        {
+            if (value is not null) { <input type="hidden" name="@name" value="@value" /> }
+        }
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card mb-3">
+                    <div class="card-header">Guest</div>
+                    <div class="card-body row g-3">
+                        <div class="col-12">
+                            <label for="GuestId" class="form-label">Existing guest</label>
+                            <select id="GuestId" name="GuestId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("GuestLookup")" data-pms-select2-min="2" data-pms-booker>
+                                <option value="">Search by name, email or phone…</option>
+                                @if (f.GuestId is { } gid) { <option value="@gid" selected>@f.GuestName</option> }
+                            </select>
+                            <input type="hidden" name="GuestName" value="@f.GuestName" />
+                            @Html.ValidationMessage("GuestId", null, new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-12 small text-body-secondary" data-pms-new-guest-hint>Or create a new profile:</div>
+                        <div class="col-md-6" data-pms-new-guest><label for="NewFirstName" class="form-label">First name</label><input id="NewFirstName" name="NewFirstName" value="@f.NewFirstName" class="form-control" autocomplete="off" /></div>
+                        <div class="col-md-6" data-pms-new-guest><label for="NewLastName" class="form-label">Last name</label><input id="NewLastName" name="NewLastName" value="@f.NewLastName" class="form-control" autocomplete="off" /></div>
+                        <div class="col-md-6" data-pms-new-guest><label class="form-label" for="NewEmail">Email</label><input id="NewEmail" name="NewEmail" type="email" value="@f.NewEmail" class="form-control" autocomplete="off" /></div>
+                        <div class="col-md-6" data-pms-new-guest><label class="form-label" for="NewPhone">Phone</label><input id="NewPhone" name="NewPhone" type="tel" value="@f.NewPhone" class="form-control" autocomplete="off" /></div>
+                    </div>
+                </div>
+                <div class="card mb-3">
+                    <div class="card-header">Booking details</div>
+                    <div class="card-body row g-3">
+                        <div class="col-md-4"><label for="Status" class="form-label">Status</label><select id="Status" name="Status" class="form-select" asp-items="Model.StatusOptions" data-pms-booking-status></select></div>
+                        <div class="col-md-4" data-pms-option-hours><label for="OptionHours" class="form-label">Option (hours)</label><input id="OptionHours" name="OptionHours" type="number" min="1" max="336" value="@f.OptionHours" class="form-control" /></div>
+                        <div class="col-md-4"><label for="Guarantee" class="form-label">Guarantee</label><select id="Guarantee" name="Guarantee" class="form-select" asp-items="Model.GuaranteeOptions"></select></div>
+                        <div class="col-md-6"><label for="SourceOfBusinessId" class="form-label">Source of business</label><select id="SourceOfBusinessId" name="SourceOfBusinessId" class="form-select" asp-items="Model.SourceOptions"></select></div>
+                        <div class="col-md-6"><label for="BusinessSegmentId" class="form-label">Business segment</label><select id="BusinessSegmentId" name="BusinessSegmentId" class="form-select" asp-items="Model.SegmentOptions"></select></div>
+                        <div class="col-md-4"><label for="Eta" class="form-label">ETA</label><input id="Eta" name="Eta" type="time" value="@f.Eta?.ToString("HH:mm")" class="form-control" /></div>
+                        <div class="col-md-8"><label for="ExternalReference" class="form-label">External reference</label><input id="ExternalReference" name="ExternalReference" value="@f.ExternalReference" class="form-control" maxlength="64" /></div>
+                        <div class="col-12"><label for="SpecialRequests" class="form-label">Special requests</label><textarea id="SpecialRequests" name="SpecialRequests" class="form-control" rows="2" maxlength="2000">@f.SpecialRequests</textarea></div>
+                        @if (Model.CanOverbook)
+                        {
+                            <div class="col-md-6"><label for="OverbookReason" class="form-label">Overbook reason <span class="small text-body-secondary">(only if sold out)</span></label><input id="OverbookReason" name="OverbookReason" value="@f.OverbookReason" class="form-control" maxlength="500" /></div>
+                        }
+                        @if (Model.CanOverride)
+                        {
+                            <div class="col-md-6"><label for="RestrictionOverrideReason" class="form-label">Restriction override reason</label><input id="RestrictionOverrideReason" name="RestrictionOverrideReason" value="@f.RestrictionOverrideReason" class="form-control" maxlength="500" /></div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card mb-3">
+                    <div class="card-header">Summary</div>
+                    <div class="card-body">
+                        <dl class="row mb-0 small">
+                            <dt class="col-5">Stay</dt><dd class="col-7">@ResFormat.Stay(f.Arrival, f.Departure)</dd>
+                            <dt class="col-5">Rooms</dt><dd class="col-7">@f.Rooms × @room.Name (@room.Code)</dd>
+                            <dt class="col-5">Guests per room</dt><dd class="col-7">@f.Adults adult(s)@(f.Children > 0 ? $", {f.Children} child(ren)" : "")</dd>
+                            <dt class="col-5">Rate</dt><dd class="col-7">@rate.Name (@rate.Code), @rate.AverageText / night</dd>
+                            <dt class="col-5">Cancellation</dt><dd class="col-7">@(rate.Cancellation ?? "No policy")</dd>
+                            <dt class="col-5">Deposit</dt><dd class="col-7">@(rate.Deposit ?? "None required")</dd>
+                            @foreach (var v in rate.Violations) { <dt class="col-5 text-danger">Restriction</dt><dd class="col-7 text-danger">@v</dd> }
+                        </dl>
+                        <hr />
+                        <div class="d-flex justify-content-between fs-5"><span>Total</span><span class="fw-semibold">@(f.Rooms > 1 ? $"{f.Rooms} × {rate.TotalText}" : rate.TotalText)</span></div>
+                        <div class="small text-body-secondary">The nightly prices are stored with the booking; later rate changes do not alter them.</div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-secondary" href="@Url.Action("New", q.Route())">Back</a>
+                    <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-check2-circle me-1"></i>Confirm booking</button>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+@section Scripts {
+    <script src="~/js/pages/reservations/reservations.js" asp-append-version="true"></script>
+}

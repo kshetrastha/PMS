@@ -1,0 +1,22 @@
+@model ChannelFormViewModel
+<form method="post" asp-area="Rates" asp-controller="Channels" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New channel" : $"Edit {Model.Name}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control text-uppercase" autocomplete="off" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Type" class="form-label"></label><select asp-for="Type" asp-items="Model.TypeOptions" class="form-select"></select></div>
+            <div class="col-12"><div class="form-check form-switch"><input asp-for="FreeSell" class="form-check-input" /><label asp-for="FreeSell" class="form-check-label"></label></div></div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+            }
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

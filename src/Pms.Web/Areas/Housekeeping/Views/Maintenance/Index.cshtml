@@ -1,0 +1,39 @@
+@model TicketListViewModel
+@{ ViewData["Title"] = "Maintenance"; }
+<partial name="_HkNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Maintenance</h1>
+    @if (Model.Rights.MaintenanceCreate)
+    {
+        <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#ticket-list"><i class="bi bi-plus-lg me-1"></i>Report a problem</button>
+    }
+</div>
+<div class="card"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end mb-3" data-pms-list-filter="#ticket-list" role="search">
+        <div class="col-md-4">
+            <label for="search" class="form-label small text-body-secondary">Search</label>
+            <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Number, room, area, description" data-pms-search autocomplete="off" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="openOnly" class="form-label small text-body-secondary">Show</label>
+            <select id="openOnly" name="openOnly" class="form-select">
+                <option value="true" selected="@(Model.OpenOnly == true)">Open tickets</option>
+                <option value="false" selected="@(Model.OpenOnly != true)">All tickets</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="priority" class="form-label small text-body-secondary">Priority</label>
+            <select id="priority" name="priority" class="form-select" asp-items="HkFormat.Options<TaskPriority>(p => p.ToString(), Model.Priority)"><option value="">Any</option></select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="category" class="form-label small text-body-secondary">Category</label>
+            <select id="category" name="category" class="form-select" asp-items="HkFormat.Options<MaintenanceCategory>(HkFormat.Category, Model.Category)"><option value="">Any</option></select>
+        </div>
+        <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+        <div class="col-md-1"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+    </form>
+    <div id="ticket-list" class="pms-list" data-pms-list data-pms-live="ticketsChanged" aria-live="polite"><partial name="_List" model="Model" /></div>
+</div></div>
+@section Scripts {
+    <partial name="_HkScripts" />
+}

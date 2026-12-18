@@ -1,0 +1,15 @@
+@model PreferenceFormViewModel
+<form method="post" asp-action="AddPreference" asp-route-id="@Model.GuestId" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Add preference</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Category" class="form-label"></label><select asp-for="Category" asp-items="Model.CategoryOptions" class="form-select"></select></div>
+            <div class="col-md-8"><label asp-for="Value" class="form-label"></label><input asp-for="Value" class="form-control" placeholder="e.g. High floor, feather-free pillow" /><span asp-validation-for="Value" class="text-danger small"></span></div>
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

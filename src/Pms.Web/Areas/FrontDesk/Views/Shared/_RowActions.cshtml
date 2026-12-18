@@ -1,0 +1,28 @@
+@model (DeskRowViewModel Row, DeskRights Rights, FrontDeskListKind Kind)
+@{
+    var r = Model.Row;
+    var rights = Model.Rights;
+}
+<div class="btn-group btn-group-sm" role="group" aria-label="Actions for @r.Number">
+    @if (r.Status == ReservationStatus.Confirmed && !r.AllAssigned && rights.Assign)
+    {
+        <a class="btn btn-outline-secondary" asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@r.Id" asp-fragment="rooms">Assign</a>
+    }
+    @if (r.Status == ReservationStatus.Confirmed && Model.Kind == FrontDeskListKind.Arrivals && rights.CheckIn)
+    {
+        <a class="btn btn-outline-primary" asp-controller="CheckIn" asp-action="Index" asp-route-id="@r.Id">Check in</a>
+    }
+    @if (r.Status == ReservationStatus.CheckedIn && rights.CheckOut && Model.Kind != FrontDeskListKind.Arrivals)
+    {
+        <a class="btn btn-outline-primary" asp-controller="CheckOut" asp-action="Index" asp-route-id="@r.Id">Check out</a>
+    }
+    @if (r.Status == ReservationStatus.CheckedIn && Model.Kind == FrontDeskListKind.Arrivals)
+    {
+        <a class="btn btn-outline-secondary" asp-controller="CheckIn" asp-action="RegistrationCard" asp-route-id="@r.Id" target="_blank" rel="noopener">Registration card</a>
+    }
+    @if (r.Status == ReservationStatus.NoShow && rights.UndoNoShow)
+    {
+        <button type="button" class="btn btn-outline-warning" data-pms-modal="@Url.Action("Undo", "Lists", new { id = r.Id, number = r.Number })" data-pms-reload="#desk-list">Undo</button>
+    }
+    <a class="btn btn-outline-secondary" asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@r.Id" title="Open reservation"><i class="bi bi-box-arrow-up-right"></i><span class="visually-hidden">Open</span></a>
+</div>

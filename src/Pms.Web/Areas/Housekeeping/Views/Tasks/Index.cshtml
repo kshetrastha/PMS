@@ -1,0 +1,28 @@
+@model TaskBoardViewModel
+@{ ViewData["Title"] = "Task board"; }
+<partial name="_HkNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Task board <small class="text-body-secondary fs-6">@Model.Date</small></h1>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="get" class="d-flex gap-2">
+            <input type="date" name="date" value="@Model.DateIso" class="form-control" aria-label="Date" data-pms-autosubmit-date />
+            <noscript><button type="submit" class="btn btn-outline-secondary">Show</button></noscript>
+        </form>
+        @if (Model.IsToday)
+        {
+            <form method="post" asp-action="Generate">
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-magic me-1"></i>Generate today's tasks</button>
+            </form>
+            <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#task-board"><i class="bi bi-plus-lg me-1"></i>New task</button>
+        }
+    </div>
+</div>
+<p class="small text-body-secondary">Drag a task to an attendant to assign it; the order in a column is the attendant's working order. Updates from other screens appear live.</p>
+<div id="task-board" data-pms-list data-pms-live="tasksChanged roomStatus" data-pms-assign-url="@Url.Action("Assign")">
+    <partial name="_Board" model="Model" />
+</div>
+@section Scripts {
+    <script src="~/lib/sortablejs/Sortable.min.js"></script>
+    <partial name="_HkScripts" />
+    <script src="~/js/pages/housekeeping/housekeeping.js" asp-append-version="true"></script>
+}

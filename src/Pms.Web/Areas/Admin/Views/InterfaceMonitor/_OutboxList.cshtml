@@ -1,0 +1,44 @@
+@using Pms.Web.Areas.Admin.Models
+@using Pms.Contracts.Integrations
+@model OutboxIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+            <th pms-sort="created" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Created</th>
+            <th>Interface</th>
+            <th pms-sort="type" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Type</th>
+            <th>Key</th>
+            <th pms-sort="status" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Status</th>
+            <th pms-sort="attempts" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Attempts</th>
+            <th>Last error</th><th></th>
+        </tr></thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="8" class="text-center text-body-secondary py-5">No messages match these filters.</td></tr> }
+        @foreach (var m in list.Items)
+        {
+            <tr>
+                <td class="small text-nowrap">@IntFormat.When(m.CreatedAtUtc)</td>
+                <td>@IntFormat.Kind(m.Kind)</td>
+                <td><code>@m.MessageType</code></td>
+                <td class="small">@m.OrderingKey</td>
+                <td><span class="badge @IntFormat.StatusCss(m.Status)">@m.Status</span>@if (m.Status == OutboxStatus.Failed) { <span class="d-block small text-body-secondary">next @IntFormat.When(m.NextAttemptAtUtc)</span> }</td>
+                <td>@m.Attempts</td>
+                <td class="small text-truncate" style="max-width: 18rem" title="@m.LastError">@(m.LastError ?? "—")</td>
+                <td class="text-end text-nowrap">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Outbox", new { id = m.Id })">Details</button>
+                    @if (m.Status is OutboxStatus.Failed or OutboxStatus.DeadLetter)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("Retry", new { id = m.Id })" data-pms-reload="#outbox-list">Retry</button>
+                    }
+                    @if (m.Status is OutboxStatus.Pending or OutboxStatus.Failed or OutboxStatus.DeadLetter)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-pms-modal="@Url.Action("Discard", new { id = m.Id })" data-pms-reload="#outbox-list">Discard</button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

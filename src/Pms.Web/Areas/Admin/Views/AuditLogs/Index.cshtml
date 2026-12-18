@@ -1,0 +1,69 @@
+@using Pms.Web.Areas.Admin.Models
+@model AuditLogsIndexViewModel
+@{ ViewData["Title"] = "Audit log"; var f = Model.Filter; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-journal-text me-2"></i>Audit log</h1>
+</div>
+<p class="text-body-secondary small">Every change is recorded here in the same transaction as the change itself, with who made it and when. Entries can't be edited or deleted.</p>
+
+@if (Model.CanSeeSystem)
+{
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link @(f.System ? "" : "active")" asp-action="Index">This property</a></li>
+        <li class="nav-item"><a class="nav-link @(f.System ? "active" : "")" asp-action="Index" asp-route-system="true">Users, roles and properties</a></li>
+    </ul>
+}
+
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#audit-list" role="search">
+            <div class="col-md-3">
+                <label for="search" class="form-label small text-body-secondary">Record id or correlation id</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-2">
+                <label for="entity" class="form-label small text-body-secondary">Record type</label>
+                <select id="entity" name="entity" class="form-select">
+                    <option value="">All</option>
+                    @foreach (var e in Model.Entities)
+                    {
+                        <option value="@e" selected="@(e == f.Entity)">@e</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="action" class="form-label small text-body-secondary">Action</label>
+                <select id="action" name="action" class="form-select">
+                    <option value="">All</option>
+                    @foreach (var a in AuditLogsIndexViewModel.Actions)
+                    {
+                        <option value="@a" selected="@(a == f.Action)">@a</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="fromDate" class="form-label small text-body-secondary">From</label>
+                <input id="fromDate" name="fromDate" type="date" value="@f.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label for="toDate" class="form-label small text-body-secondary">To</label>
+                <input id="toDate" name="toDate" type="date" value="@f.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            @if (f.System)
+            {
+                <input type="hidden" name="system" value="true" />
+            }
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-1">
+                <noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript>
+            </div>
+        </form>
+        <p class="small text-body-secondary mb-2">Dates are the property's days; times show in your browser's time zone.</p>
+
+        <div id="audit-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>

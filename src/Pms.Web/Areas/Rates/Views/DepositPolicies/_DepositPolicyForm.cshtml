@@ -1,0 +1,38 @@
+@model DepositPolicyFormViewModel
+<form method="post" asp-area="Rates" asp-controller="DepositPolicies" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New deposit policy" : $"Edit {Model.Name}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control text-uppercase" autocomplete="off" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+            <div class="col-md-4">
+                <label asp-for="Type" class="form-label"></label>
+                <select asp-for="Type" asp-items="Model.TypeOptions" class="form-select" id="deposit-type"></select>
+            </div>
+            <div class="col-md-4" data-pms-show-when="#deposit-type" data-pms-show-values="FixedAmount,PercentOfStay">
+                <label asp-for="Value" class="form-label"></label><input asp-for="Value" class="form-control" step="0.01" min="0" /><span asp-validation-for="Value" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4" data-pms-show-when="#deposit-type" data-pms-show-values="FirstNights">
+                <label asp-for="Nights" class="form-label"></label><input asp-for="Nights" class="form-control" min="1" /><span asp-validation-for="Nights" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Due" class="form-label"></label>
+                <select asp-for="Due" asp-items="Model.DueOptions" class="form-select" id="deposit-due"></select>
+            </div>
+            <div class="col-md-4" data-pms-show-when="#deposit-due" data-pms-show-values="DaysBeforeArrival">
+                <label asp-for="DueDaysBeforeArrival" class="form-label"></label><input asp-for="DueDaysBeforeArrival" class="form-control" min="0" /><span asp-validation-for="DueDaysBeforeArrival" class="text-danger small"></span>
+            </div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+            }
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

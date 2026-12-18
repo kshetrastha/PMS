@@ -1,0 +1,29 @@
+@model ExportsIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+            <th pms-sort="businessDate" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Business date</th>
+            <th>Version</th><th>Adapter</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th>Lines</th><th>Delivery</th>
+            <th pms-sort="posted" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Created</th><th></th>
+        </tr></thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="9" class="text-center text-body-secondary py-5">No exports yet. They start after the first night audit with an accounting interface.</td></tr> }
+        @foreach (var e in list.Items)
+        {
+            <tr>
+                <td class="fw-semibold">@BillFormat.Date(e.BusinessDate)</td>
+                <td>v@(e.ExportVersion)</td>
+                <td><code>@e.Adapter</code></td>
+                <td class="text-end">@BillFormat.Money(e.TotalDebit, e.CurrencyCode)</td>
+                <td class="text-end">@BillFormat.Money(e.TotalCredit, e.CurrencyCode)</td>
+                <td>@e.Lines @if (e.UnmappedLines > 0) { <span class="badge text-bg-warning ms-1" title="Lines without a GL account">@e.UnmappedLines unmapped</span> }</td>
+                <td class="small">@(e.DeliveryStatus?.ToString() ?? "File only")@if (e.ExternalReference is not null) { <span class="d-block text-body-secondary">@e.ExternalReference</span> }</td>
+                <td class="small">@BillFormat.Iso(e.PostedAtUtc)</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="File" asp-route-id="@e.Id"><i class="bi bi-download me-1"></i>CSV</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

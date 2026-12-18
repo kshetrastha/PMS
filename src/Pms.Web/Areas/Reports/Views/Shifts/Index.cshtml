@@ -1,0 +1,120 @@
+@model MyShiftViewModel
+@{ ViewData["Title"] = "My shift"; var s = Model.Open; var t = Model.Totals; }
+<partial name="_RptNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">My shift</h1>
+    @if (Model.CanSupervise)
+    {
+        <a class="btn btn-outline-secondary" asp-action="All"><i class="bi bi-person-check me-1"></i>All shifts and sign-offs</a>
+    }
+</div>
+@foreach (var h in Model.HandedToMe)
+{
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <div class="fw-semibold">Handover from @h.UserName (@h.Kind, closed <time data-pms-local-time datetime="@RptFormat.Iso(h.ClosedAtUtc ?? h.OpenedAtUtc)">@RptFormat.Utc(h.ClosedAtUtc ?? h.OpenedAtUtc)</time>)</div>
+            <div class="small" style="white-space: pre-line">@(h.HandoverNotes ?? "No notes.")</div>
+        </div>
+        <form method="post" asp-action="Acknowledge" asp-route-id="@h.Id"><button type="submit" class="btn btn-sm btn-primary">Acknowledge</button></form>
+    </div>
+}
+@if (s is null || t is null)
+{
+    <div class="card" style="max-width: 32rem">
+        <div class="card-header fw-semibold">Open a shift</div>
+        <div class="card-body">
+            <form method="post" asp-action="Open">
+                <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                <div class="mb-3">
+                    <label asp-for="OpenForm.Kind" class="form-label"></label>
+                    <select asp-for="OpenForm.Kind" class="form-select">
+                        <option value="@ShiftKind.Cashier">Cashier</option>
+                        <option value="@ShiftKind.FrontDesk">Front desk</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="OpenForm.OpeningFloat" class="form-label"></label>
+                    <input asp-for="OpenForm.OpeningFloat" class="form-control" step="0.01" />
+                    <span asp-validation-for="OpenForm.OpeningFloat" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Open shift</button>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between"><span class="fw-semibold">@s.Kind shift</span>
+                    <span class="small text-body-secondary">opened <time data-pms-local-time datetime="@RptFormat.Iso(s.OpenedAtUtc)">@RptFormat.Utc(s.OpenedAtUtc)</time></span></div>
+                <div class="card-body">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            <tr><th scope="row">Opening float</th><td class="text-end">@RptFormat.Money(s.OpeningFloat)</td></tr>
+                            <tr><th scope="row">Cash taken</th><td class="text-end">@RptFormat.Money(t.CashIn)</td></tr>
+                            <tr><th scope="row">Cash paid out</th><td class="text-end">@RptFormat.Money(t.CashOut)</td></tr>
+                            <tr class="fw-semibold"><th scope="row">Cash expected in the drawer</th><td class="text-end">@RptFormat.Money(t.ExpectedCash)</td></tr>
+                            <tr><th scope="row">Card</th><td class="text-end">@RptFormat.Money(t.Card)</td></tr>
+                            <tr><th scope="row">Bank transfer</th><td class="text-end">@RptFormat.Money(t.BankTransfer)</td></tr>
+                            <tr><th scope="row">City ledger</th><td class="text-end">@RptFormat.Money(t.CityLedger)</td></tr>
+                            <tr><th scope="row">Other</th><td class="text-end">@RptFormat.Money(t.Other)</td></tr>
+                            <tr><th scope="row">Payments and refunds</th><td class="text-end">@t.Payments</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="small text-body-secondary mt-2">Amounts in @s.CurrencyCode: your own payments and refunds since the shift opened.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header fw-semibold">Notes</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var n in Model.Notes)
+                    {
+                        <li class="list-group-item small"><span class="text-body-secondary">@n.UserName, <time data-pms-local-time datetime="@RptFormat.Iso(n.AtUtc)">@RptFormat.Utc(n.AtUtc)</time>:</span> @n.Note</li>
+                    }
+                </ul>
+                <div class="card-body">
+                    <form method="post" asp-action="Note" asp-route-id="@s.Id" class="d-flex gap-2">
+                        <label for="note" class="visually-hidden">Note</label>
+                        <input id="note" name="note" class="form-control" maxlength="2000" placeholder="Add a note" required />
+                        <button type="submit" class="btn btn-outline-secondary">Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header fw-semibold">Close and hand over</div>
+                <div class="card-body">
+                    <form method="post" asp-action="Close" data-pms-confirm="Close your shift? Closed shifts cannot be changed.">
+                        <input type="hidden" asp-for="CloseForm.ShiftId" />
+                        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                        <div class="mb-3">
+                            <label asp-for="CloseForm.CountedCash" class="form-label"></label>
+                            <input asp-for="CloseForm.CountedCash" class="form-control" step="0.01" data-pms-expected="@t.ExpectedCash.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <div class="form-text" data-pms-variance>Expected @RptFormat.Money(t.ExpectedCash). A difference needs a reason; above @RptFormat.Money(Model.VarianceThreshold) a supervisor signs it off.</div>
+                            <span asp-validation-for="CloseForm.CountedCash" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="CloseForm.VarianceReason" class="form-label"></label>
+                            <input asp-for="CloseForm.VarianceReason" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="CloseForm.HandToUserId" class="form-label"></label>
+                            <select asp-for="CloseForm.HandToUserId" class="form-select" asp-items="Model.Colleagues"><option value="">Nobody in particular</option></select>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="CloseForm.HandoverNotes" class="form-label"></label>
+                            <textarea asp-for="CloseForm.HandoverNotes" class="form-control" rows="4"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Close shift</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@section Scripts {
+    <script src="~/js/pages/reports/reports.js" asp-append-version="true"></script>
+}

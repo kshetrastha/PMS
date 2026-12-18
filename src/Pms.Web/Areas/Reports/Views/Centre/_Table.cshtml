@@ -1,0 +1,48 @@
+@model ReportPageViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-sm table-striped table-hover align-middle mb-0" data-pms-export-query="@Context.Request.QueryString">
+        <thead><tr>
+            @foreach (var c in Model.Columns)
+            {
+                if (c.Sortable)
+                {
+                    <th class="@(c.Number ? "text-end" : "") text-nowrap" pms-sort="@c.Key" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">@c.Header</th>
+                }
+                else
+                {
+                    <th class="@(c.Number ? "text-end" : "") text-nowrap">@c.Header</th>
+                }
+            }
+        </tr></thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr><td colspan="@Model.Columns.Count" class="text-center text-body-secondary py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>Nothing to show for these filters.</td></tr>
+        }
+        @foreach (var row in list.Items)
+        {
+            <tr>
+                @for (var i = 0; i < Model.Columns.Count; i++)
+                {
+                    <td class="@(Model.Columns[i].Number ? "text-end text-nowrap" : "small")">@row.Cells[i]</td>
+                }
+            </tr>
+        }
+        </tbody>
+        @if (Model.Totals is { } totals && list.Items.Count > 0)
+        {
+            <tfoot><tr class="fw-semibold">
+                @for (var i = 0; i < Model.Columns.Count; i++)
+                {
+                    <td class="@(Model.Columns[i].Number ? "text-end text-nowrap" : "")">@totals.Cells[i]</td>
+                }
+            </tr></tfoot>
+        }
+    </table>
+</div>
+@foreach (var note in Model.Notes)
+{
+    <div class="small text-body-secondary mt-2"><i class="bi bi-info-circle me-1"></i>@note</div>
+}
+<partial name="_Pager" model="PagerViewModel.From(list)" />

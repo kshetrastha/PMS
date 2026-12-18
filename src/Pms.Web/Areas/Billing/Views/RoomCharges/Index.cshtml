@@ -1,0 +1,42 @@
+@model RoomChargesViewModel
+@{ ViewData["Title"] = "Room charges"; }
+<partial name="_BillingNav" />
+<h1 class="h3 mb-3"><i class="bi bi-moon-stars me-2"></i>Nightly room charges</h1>
+<div class="card mb-3">
+    <div class="card-body">
+        <p class="text-body-secondary small">Posts tonight's room rate, package components and taxes for every in-house room, from each booking's stored price.
+            The night audit does this automatically (Phase 8). Running it again never posts a night twice.</p>
+        <form method="post" asp-action="Index" class="row g-2 align-items-end" data-pms-confirm="Post room charges now?">
+            <div asp-validation-summary="All" class="alert alert-danger py-2 col-12"></div>
+            <div class="col-md-3">
+                <label for="date" class="form-label">Night (optional)</label>
+                <input id="date" name="date" type="date" class="form-control" value="@(Model.Date is { } d ? BillFormat.Iso(d) : "")" />
+                <div class="form-text">Empty means the business date.</div>
+            </div>
+            <div class="col-md-3"><button type="submit" class="btn btn-primary">Post room charges</button></div>
+        </form>
+    </div>
+</div>
+@if (Model.BusinessDate is not null)
+{
+    <div class="card">
+        <div class="card-header"><strong>@Model.BusinessDate</strong>: @Model.Posted posted, @Model.Skipped skipped</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Reservation</th><th>Room</th><th>Night</th><th class="text-end">Amount</th><th>Result</th></tr></thead>
+                <tbody>
+                @if (Model.Lines.Count == 0) { <tr><td colspan="5" class="text-center text-body-secondary py-4">No in-house rooms for this night.</td></tr> }
+                @foreach (var l in Model.Lines)
+                {
+                    <tr>
+                        <td><a asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@l.ReservationId">@l.Confirmation</a></td>
+                        <td>@l.Room</td><td>@l.Night</td><td class="text-end">@l.Amount</td>
+                        <td>@if (l.Posted) { <span class="badge text-bg-success">Posted</span> } else { <span class="badge text-bg-secondary">@l.Note</span> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+@section Scripts { <script src="~/js/pages/billing/billing.js" asp-append-version="true"></script> }

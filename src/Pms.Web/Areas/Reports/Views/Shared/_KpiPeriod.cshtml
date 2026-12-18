@@ -1,0 +1,27 @@
+@model KpiPeriodViewModel
+<div class="card h-100">
+    <div class="card-header d-flex justify-content-between align-items-baseline">
+        <span class="fw-semibold">@Model.Title</span>
+        <span class="small text-body-secondary">@Model.Range · @Model.ClosedDays closed day(s)</span>
+    </div>
+    <div class="card-body">
+        <div class="row row-cols-2 row-cols-lg-5 g-2">
+            @foreach (var t in Model.Tiles)
+            {
+                <div class="col">
+                    <div class="small text-body-secondary">@t.Label</div>
+                    <div class="fs-5 fw-semibold">@t.Value</div>
+                    @if (t.Comparable is not null)
+                    {
+                        <div class="small text-body-secondary">@t.Comparable
+                            @if (t.Variance is not null)
+                            {
+                                <span class="ms-1 @(t.Up == true ? "text-success" : t.Up == false ? "text-danger" : "")">@t.Variance</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

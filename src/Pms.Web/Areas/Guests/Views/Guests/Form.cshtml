@@ -1,0 +1,96 @@
+@model GuestFormViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "New guest" : $"Edit {Model.FirstName} {Model.LastName}";
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-person-vcard me-2"></i>@ViewData["Title"]</h1>
+    @if (Model.IsNew) { <a class="btn btn-outline-secondary" asp-action="Index">Back to guests</a> }
+    else { <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Back to profile</a> }
+</div>
+
+<form method="post" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" id="guest-form" novalidate
+      data-pms-duplicate-check="@Url.Action("DuplicateCheck", new { id = Model.Id })" data-pms-duplicate-target="#duplicate-warning">
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <input type="hidden" asp-for="Version" />
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Name and contact</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-2"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" list="guest-titles" /></div>
+                    <datalist id="guest-titles"><option value="Mr"></option><option value="Ms"></option><option value="Mrs"></option><option value="Dr"></option><option value="Prof"></option><option value="Dato'"></option><option value="Datin"></option><option value="Tan Sri"></option></datalist>
+                    <div class="col-md-5"><label asp-for="FirstName" class="form-label"></label><input asp-for="FirstName" class="form-control" data-pms-dup-field /><span asp-validation-for="FirstName" class="text-danger small"></span></div>
+                    <div class="col-md-5"><label asp-for="LastName" class="form-label"></label><input asp-for="LastName" class="form-control" data-pms-dup-field /><span asp-validation-for="LastName" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" type="email" data-pms-dup-field /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="DateOfBirth" class="form-label"></label><input asp-for="DateOfBirth" class="form-control" type="date" data-pms-dup-field /><span asp-validation-for="DateOfBirth" class="text-danger small"></span></div>
+                    <div class="col-12">
+                        <label class="form-label">Phones</label>
+                        @for (var i = 0; i < Model.Phones.Count; i++)
+                        {
+                            <div class="row g-2 mb-2 align-items-center">
+                                <div class="col-4 col-md-3">
+                                    <select asp-for="Phones[i].Type" asp-items="GuestFormat.Options<PhoneType>(Model.Phones[i].Type)" class="form-select" aria-label="Phone type"></select>
+                                </div>
+                                <div class="col-8 col-md-6">
+                                    <input asp-for="Phones[i].Number" class="form-control" type="tel" placeholder="+60 12-345 6789" aria-label="Phone number" data-pms-dup-field />
+                                    <span asp-validation-for="Phones[i].Number" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input type="radio" class="form-check-input" name="primaryPhone" id="primary-@i" value="@i" checked="@Model.Phones[i].IsPrimary" data-pms-primary-phone="@i" />
+                                        <input type="hidden" asp-for="Phones[i].IsPrimary" data-pms-primary-flag="@i" />
+                                        <label class="form-check-label" for="primary-@i">Primary</label>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="col-12"><div class="form-check"><input asp-for="NoContactDetails" class="form-check-input" /><label asp-for="NoContactDetails" class="form-check-label"></label></div>
+                        <div class="form-text">An email or a phone is required unless this is ticked.</div></div>
+                </div>
+            </div>
+            <div id="duplicate-warning" class="mb-4" aria-live="polite"></div>
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Address</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-6"><label asp-for="AddressLine1" class="form-label"></label><input asp-for="AddressLine1" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="AddressLine2" class="form-label"></label><input asp-for="AddressLine2" class="form-control" /></div>
+                    <div class="col-md-4"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+                    <div class="col-md-3"><label asp-for="State" class="form-label"></label><input asp-for="State" class="form-control" /></div>
+                    <div class="col-md-2"><label asp-for="Postcode" class="form-label"></label><input asp-for="Postcode" class="form-control" /></div>
+                    <div class="col-md-3"><label asp-for="CountryCode" class="form-label"></label><select asp-for="CountryCode" asp-items="Model.CountryOptions" class="form-select" data-pms-select2></select><span asp-validation-for="CountryCode" class="text-danger small"></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Profile</div>
+                <div class="card-body row g-3">
+                    <div class="col-12"><label asp-for="NationalityCode" class="form-label"></label><select asp-for="NationalityCode" asp-items="Model.NationalityOptions" class="form-select" data-pms-select2></select><span asp-validation-for="NationalityCode" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="LanguageCode" class="form-label"></label><select asp-for="LanguageCode" asp-items="Model.LanguageOptions" class="form-select"></select><span asp-validation-for="LanguageCode" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="VipLevel" class="form-label"></label><select asp-for="VipLevel" asp-items="Model.VipOptions" class="form-select"></select></div>
+                    <div class="col-12">
+                        <label asp-for="CompanyId" class="form-label"></label>
+                        <select asp-for="CompanyId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("CompanyLookup")" data-placeholder="None" data-allow-clear="true">
+                            <option value=""></option>
+                            @if (Model.CompanyId is { } cid) { <option value="@cid" selected>@Model.CompanyName</option> }
+                        </select>
+                        <span asp-validation-for="CompanyId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12"><div class="form-check form-switch"><input asp-for="MarketingConsent" class="form-check-input" /><label asp-for="MarketingConsent" class="form-check-label"></label></div></div>
+                    <div class="col-12"><label asp-for="MarketingConsentSource" class="form-label"></label><input asp-for="MarketingConsentSource" class="form-control" placeholder="e.g. registration card" /><span asp-validation-for="MarketingConsentSource" class="text-danger small"></span></div>
+                    @if (!Model.IsNew)
+                    {
+                        <div class="col-12"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+                    }
+                </div>
+            </div>
+            <div class="d-grid"><button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-lg me-1"></i>Save guest</button></div>
+        </div>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/pages/guests/guests.js" asp-append-version="true"></script>
+}

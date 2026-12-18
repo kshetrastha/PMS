@@ -1,0 +1,40 @@
+@using Pms.Web.Areas.Admin.Models
+@model AuditLogDetailViewModel
+@{ var r = Model.Row; }
+<div class="modal-header">
+    <h2 class="modal-title fs-5">@r.Entity · <span class="badge @r.BadgeClass">@r.Action</span></h2>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+    <dl class="row small mb-3">
+        <dt class="col-sm-3">When</dt><dd class="col-sm-9"><time datetime="@r.TimestampUtc.ToString("O")" data-pms-local-time>@r.TimestampUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</time></dd>
+        <dt class="col-sm-3">Record id</dt><dd class="col-sm-9 text-break">@r.EntityId</dd>
+        <dt class="col-sm-3">By</dt><dd class="col-sm-9">@r.Actor (@r.ActorType)</dd>
+        <dt class="col-sm-3">Correlation id</dt><dd class="col-sm-9 text-break">@(r.CorrelationId ?? "—")</dd>
+        <dt class="col-sm-3">IP address</dt><dd class="col-sm-9">@(Model.IpAddress ?? "—")</dd>
+    </dl>
+    @if (Model.Values.Count == 0)
+    {
+        <p class="text-body-secondary small mb-0">No values were recorded for this entry.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm small align-middle mb-0">
+                <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+                <tbody>
+                @foreach (var v in Model.Values)
+                {
+                    <tr class="@(v.Changed ? "table-warning" : "")">
+                        <td class="text-nowrap">@v.Name</td>
+                        <td class="text-break">@(v.Old ?? "—")</td>
+                        <td class="text-break">@(v.New ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-body-secondary mt-2 mb-0">Passwords, tokens and other secrets are never recorded.</p>
+    }
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>

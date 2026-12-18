@@ -1,0 +1,244 @@
+@model GuestProfileViewModel
+@{
+    var g = Model.Guest;
+    ViewData["Title"] = g.Name;
+    var tab = ViewData["Tab"] as string ?? "details";
+    var tabs = new (string Key, string Title, string Icon, int? Count)[]
+    {
+        ("details", "Details", "bi-person", null), ("documents", "ID documents", "bi-person-vcard", Model.Documents.Count),
+        ("preferences", "Preferences", "bi-sliders", Model.Preferences.Count), ("communication", "Communication", "bi-chat-left-text", Model.Communications.List.TotalCount),
+        ("loyalty", "Loyalty", "bi-award", null), ("stays", "Stay history", "bi-clock-history", Model.Stays.TotalCount),
+    };
+    if (tabs.All(t => t.Key != tab)) { tab = "details"; }
+    var reload = "true";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-person-circle me-2"></i>@g.Name
+            @if (g.VipLevel > 0) { <span class="badge text-bg-warning align-middle fs-6 ms-1">VIP @g.VipLevel</span> }
+            @if (g.LoyaltyTier != LoyaltyTier.None) { <span class="badge text-bg-info align-middle fs-6 ms-1">@GuestFormat.Label(g.LoyaltyTier)</span> }
+        </h1>
+        <div class="small text-body-secondary">
+            @(g.Email ?? "No email")
+            @if (g.Phones.FirstOrDefault(p => p.IsPrimary) is { Number: not null } primary) { <span> · @primary.Number</span> }
+            @if (g.CompanyName is not null) { <span> · @g.CompanyName</span> }
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index">All guests</a>
+        @if (Model.Editable) { <a class="btn btn-primary" asp-action="Edit" asp-route-id="@g.Id"><i class="bi bi-pencil me-1"></i>Edit</a> }
+    </div>
+</div>
+
+@if (g.MergedIntoGuestId is { } survivor)
+{
+    <div class="alert alert-secondary" role="status">
+        <i class="bi bi-intersect me-1"></i>This profile was merged on @g.MergedAt and is read-only.
+        <a asp-action="Details" asp-route-id="@survivor" class="alert-link">Open the surviving profile</a>.
+    </div>
+}
+else if (!g.IsActive)
+{
+    <div class="alert alert-secondary" role="status">This profile is inactive.</div>
+}
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    @foreach (var t in tabs)
+    {
+        <li class="nav-item" role="presentation">
+            <a class="nav-link @(t.Key == tab ? "active" : "")" id="tab-@t.Key" data-bs-toggle="tab" href="#pane-@t.Key" role="tab"
+               aria-controls="pane-@t.Key" aria-selected="@(t.Key == tab ? "true" : "false")" data-pms-tab="@t.Key">
+                <i class="bi @t.Icon me-1"></i>@t.Title
+                @if (t.Count is > 0) { <span class="badge rounded-pill text-bg-light border ms-1">@t.Count</span> }
+            </a>
+        </li>
+    }
+</ul>
+
+<div class="tab-content">
+    @* ---------- Details ---------- *@
+    <div class="tab-pane fade @(tab == "details" ? "show active" : "")" id="pane-details" role="tabpanel" aria-labelledby="tab-details">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header fw-semibold">Contact</div>
+                    <dl class="card-body row mb-0">
+                        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@(g.Email ?? "—")</dd>
+                        <dt class="col-sm-4">Phones</dt>
+                        <dd class="col-sm-8">
+                            @if (g.Phones.Count == 0) { <span>@(g.NoContactDetails ? "None (walk-in, no contact details)" : "—")</span> }
+                            @foreach (var p in g.Phones) { <div>@p.Number <span class="small text-body-secondary">@p.Type@(p.IsPrimary ? ", primary" : "")</span></div> }
+                        </dd>
+                        <dt class="col-sm-4">Address</dt><dd class="col-sm-8">@(g.Address.Length == 0 ? "—" : g.Address)<div class="small text-body-secondary">@g.Country</div></dd>
+                        <dt class="col-sm-4">Marketing</dt><dd class="col-sm-8">@g.MarketingConsent</dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header fw-semibold">Profile</div>
+                    <dl class="card-body row mb-0">
+                        <dt class="col-sm-4">Nationality</dt><dd class="col-sm-8">@g.Nationality</dd>
+                        <dt class="col-sm-4">Date of birth</dt><dd class="col-sm-8">@g.DateOfBirth</dd>
+                        <dt class="col-sm-4">Language</dt><dd class="col-sm-8">@(g.Language ?? "—")</dd>
+                        <dt class="col-sm-4">VIP</dt><dd class="col-sm-8">@GuestFormat.Vip(g.VipLevel)</dd>
+                        <dt class="col-sm-4">Company</dt><dd class="col-sm-8">@(g.CompanyName ?? "—")</dd>
+                        <dt class="col-sm-4">Created</dt><dd class="col-sm-8">@g.CreatedAt</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ---------- ID documents ---------- *@
+    <div class="tab-pane fade @(tab == "documents" ? "show active" : "")" id="pane-documents" role="tabpanel" aria-labelledby="tab-documents">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <p class="small text-body-secondary mb-0">Numbers are encrypted and shown masked. Revealing a number or opening a scan is recorded in the audit log.</p>
+            @if (Model.Editable)
+            {
+                <button type="button" class="btn btn-primary btn-sm" data-pms-modal="@Url.Action("AddDocument", new { id = g.Id })" data-pms-reload-page="@reload"><i class="bi bi-plus-lg me-1"></i>Add document</button>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Type</th><th>Number</th><th>Issued by</th><th>Expiry</th><th>Scan</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                @if (Model.Documents.Count == 0) { <tr><td colspan="6" class="text-center text-body-secondary py-4">No identity documents on file.</td></tr> }
+                @foreach (var d in Model.Documents)
+                {
+                    <tr>
+                        <td>@d.Type</td>
+                        <td class="font-monospace text-nowrap">
+                            <span data-pms-doc-number>@d.MaskedNumber</span>
+                            @if (Model.Rights.CanSeeIdentity)
+                            {
+                                <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" data-pms-reveal="@Url.Action("RevealNumber", new { id = g.Id, docId = d.Id })"
+                                        data-pms-masked="@d.MaskedNumber"><i class="bi bi-eye"></i> Reveal</button>
+                            }
+                        </td>
+                        <td class="small">@d.Country</td>
+                        <td class="small">@d.Expiry @if (d.Expired) { <span class="badge text-bg-danger ms-1">Expired</span> }</td>
+                        <td class="small">
+                            @if (!d.HasImage) { <span class="text-body-secondary">—</span> }
+                            else if (Model.Rights.CanSeeIdentity)
+                            {
+                                <a href="@Url.Action("DocumentImage", new { id = g.Id, docId = d.Id })" target="_blank" rel="noopener"><i class="bi @(d.IsPdf ? "bi-file-earmark-pdf" : "bi-image")"></i> View</a>
+                                <a href="@Url.Action("DocumentImage", new { id = g.Id, docId = d.Id, download = true })" class="ms-2"><i class="bi bi-download"></i> Download</a>
+                            }
+                            else { <span class="text-body-secondary">On file</span> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (Model.Editable)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("EditDocument", new { id = g.Id, docId = d.Id })" data-pms-reload-page="@reload"><i class="bi bi-pencil"></i></button>
+                                <form method="post" asp-action="DeactivateDocument" asp-route-id="@g.Id" asp-route-docId="@d.Id" class="d-inline" data-pms-confirm="Remove this document from the profile?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove document"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ---------- Preferences ---------- *@
+    <div class="tab-pane fade @(tab == "preferences" ? "show active" : "")" id="pane-preferences" role="tabpanel" aria-labelledby="tab-preferences">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <p class="small text-body-secondary mb-0">Room, bed, pillow, diet, allergy and other preferences. Diet and allergy entries are personal data.</p>
+            @if (Model.Editable)
+            {
+                <button type="button" class="btn btn-primary btn-sm" data-pms-modal="@Url.Action("AddPreference", new { id = g.Id })" data-pms-reload-page="@reload"><i class="bi bi-plus-lg me-1"></i>Add preference</button>
+            }
+        </div>
+        @if (Model.Preferences.Count == 0) { <p class="text-body-secondary text-center py-4">No preferences recorded.</p> }
+        <ul class="list-group">
+            @foreach (var p in Model.Preferences)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><span class="badge text-bg-light border me-2">@p.Category</span>@p.Value</span>
+                    @if (Model.Editable)
+                    {
+                        <form method="post" asp-action="DeactivatePreference" asp-route-id="@g.Id" asp-route-prefId="@p.Id" data-pms-confirm="Remove this preference?">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove preference"><i class="bi bi-x-lg"></i></button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+
+    @* ---------- Communication ---------- *@
+    <div class="tab-pane fade @(tab == "communication" ? "show active" : "")" id="pane-communication" role="tabpanel" aria-labelledby="tab-communication">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <p class="small text-body-secondary mb-0">Email, SMS, phone, WhatsApp and in-person contact. Entries cannot be edited or removed.</p>
+            @if (Model.Editable)
+            {
+                <button type="button" class="btn btn-primary btn-sm" data-pms-modal="@Url.Action("AddCommunication", new { id = g.Id })" data-pms-reload-page="@reload"><i class="bi bi-plus-lg me-1"></i>Log communication</button>
+            }
+        </div>
+        <div id="communications-list" class="pms-list" aria-live="polite">
+            <partial name="_Communications" model="Model.Communications" />
+        </div>
+    </div>
+
+    @* ---------- Loyalty ---------- *@
+    <div class="tab-pane fade @(tab == "loyalty" ? "show active" : "")" id="pane-loyalty" role="tabpanel" aria-labelledby="tab-loyalty">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">Membership
+                        @if (Model.Editable) { <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("EditLoyalty", new { id = g.Id })" data-pms-reload-page="@reload"><i class="bi bi-pencil"></i> Edit</button> }
+                    </div>
+                    <dl class="card-body row mb-0">
+                        <dt class="col-6">Tier</dt><dd class="col-6">@GuestFormat.Label(g.LoyaltyTier)</dd>
+                        <dt class="col-6">Number</dt><dd class="col-6">@(g.LoyaltyNumber ?? "—")</dd>
+                        <dt class="col-6">Points</dt><dd class="col-6">@g.LoyaltyPoints.ToString("#,##0")</dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 mb-0">Notes</h2>
+                    @if (Model.Editable) { <button type="button" class="btn btn-primary btn-sm" data-pms-modal="@Url.Action("AddLoyaltyNote", new { id = g.Id })" data-pms-reload-page="@reload"><i class="bi bi-plus-lg me-1"></i>Add note</button> }
+                </div>
+                @if (Model.LoyaltyNotes.Count == 0) { <p class="text-body-secondary">No notes.</p> }
+                @foreach (var n in Model.LoyaltyNotes)
+                {
+                    <div class="border rounded p-2 mb-2 d-flex justify-content-between gap-2">
+                        <div><div style="white-space: pre-line">@n.Text</div><div class="small text-body-secondary">@n.When@(n.By is null ? "" : $" · {n.By}")</div></div>
+                        @if (Model.Editable)
+                        {
+                            <form method="post" asp-action="DeactivateLoyaltyNote" asp-route-id="@g.Id" asp-route-noteId="@n.Id" data-pms-confirm="Remove this note?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove note"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* ---------- Stay history ---------- *@
+    <div class="tab-pane fade @(tab == "stays" ? "show active" : "")" id="pane-stays" role="tabpanel" aria-labelledby="tab-stays">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Confirmation</th><th>Dates</th><th>Nights</th><th>Room</th><th>Rate plan</th><th class="text-end">Total</th><th>Status</th></tr></thead>
+                <tbody>
+                @if (Model.Stays.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-body-secondary py-4"><i class="bi bi-clock-history fs-2 d-block mb-2"></i>No stays yet. Stay history fills in once reservations are live.</td></tr>
+                }
+                @foreach (var s in Model.Stays.Items)
+                {
+                    <tr><td>@s.ConfirmationNumber</td><td class="small">@s.Dates</td><td>@s.Nights</td><td class="small">@s.RoomType @s.RoomNumber</td><td class="small">@s.RatePlan</td><td class="text-end">@s.Total</td><td>@s.Status</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/guests/guests.js" asp-append-version="true"></script>
+}

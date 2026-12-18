@@ -1,0 +1,46 @@
+@using Pms.Web.Areas.Admin.Models
+@model AlertsViewModel
+@{ ViewData["Title"] = "Interface alerts"; }
+<partial name="_InterfacesNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-bell me-2"></i>Alerts</h1>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Alerts" asp-route-includeAcknowledged="@(!Model.IncludeAcknowledged)">@(Model.IncludeAcknowledged ? "Open only" : "Show acknowledged")</a>
+</div>
+<div class="card mb-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>When</th><th>Severity</th><th>Interface</th><th>Alert</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Alerts.Count == 0) { <tr><td colspan="5" class="text-center text-body-secondary py-5">No alerts.</td></tr> }
+            @foreach (var a in Model.Alerts)
+            {
+                <tr class="@(a.AcknowledgedAtUtc is null ? "" : "text-body-secondary")">
+                    <td class="small text-nowrap">@IntFormat.When(a.CreatedAtUtc)</td>
+                    <td><span class="badge @IntFormat.SeverityCss(a.Severity)">@a.Severity</span></td>
+                    <td>@IntFormat.Kind(a.Kind)</td>
+                    <td>@a.Message <span class="d-block small text-body-secondary"><code>@a.Code</code>@if (a.Reference is not null) { <span> · @a.Reference</span> }</span>
+                        @if (a.ReservationId is { } rid) { <a class="small" asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@rid">Open reservation</a> }</td>
+                    <td class="text-end">@if (a.AcknowledgedAtUtc is null) { <form method="post" asp-action="Acknowledge" asp-route-id="@a.Id" class="d-inline"><button type="submit" class="btn btn-sm btn-outline-secondary">Acknowledge</button></form> } else { <span class="small">Acknowledged @IntFormat.When(a.AcknowledgedAtUtc)</span> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header fw-semibold">Open payment disputes</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 small">
+            <thead><tr><th>Opened</th><th>Gateway reference</th><th>Dispute</th><th class="text-end">Amount</th><th>Reason</th><th>Status</th></tr></thead>
+            <tbody>
+            @if (Model.Disputes.Count == 0) { <tr><td colspan="6" class="text-center text-body-secondary py-4">No open disputes.</td></tr> }
+            @foreach (var d in Model.Disputes)
+            {
+                <tr><td>@IntFormat.When(d.CreatedAtUtc)</td><td><code>@d.GatewayReference</code></td><td>@(d.DisputeReference ?? "—")</td>
+                    <td class="text-end">@d.CurrencyCode @d.Amount.ToString("N2")</td><td>@(d.Reason ?? "—")</td><td>@d.Status</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/admin/interfaces.js" asp-append-version="true"></script> }

@@ -1,0 +1,24 @@
+@model HoldFormViewModel
+<form method="post" asp-controller="Holds" asp-action="Create" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">Hold rooms</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="RoomTypeId" class="form-label"></label><select asp-for="RoomTypeId" asp-items="Model.RoomTypeOptions" class="form-select"></select><span asp-validation-for="RoomTypeId" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="Rooms" class="form-label"></label><input asp-for="Rooms" type="number" class="form-control" /><span asp-validation-for="Rooms" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="Hours" class="form-label"></label><input asp-for="Hours" type="number" class="form-control" /><span asp-validation-for="Hours" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Arrival" class="form-label"></label><input asp-for="Arrival" type="date" class="form-control" /><span asp-validation-for="Arrival" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Departure" class="form-label"></label><input asp-for="Departure" type="date" class="form-control" /><span asp-validation-for="Departure" class="text-danger small"></span></div>
+            <div class="col-12"><label asp-for="Reason" class="form-label"></label><input asp-for="Reason" class="form-control" placeholder="e.g. Wedding party awaiting confirmation" /><span asp-validation-for="Reason" class="text-danger small"></span></div>
+            <div class="col-12">
+                <label asp-for="GuestId" class="form-label"></label>
+                <select asp-for="GuestId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("GuestLookup", "Reservations")" data-pms-select2-min="2">
+                    <option value="">Optional</option>
+                    @if (Model.GuestId is { } g) { <option value="@g" selected>@Model.GuestName</option> }
+                </select>
+            </div>
+        </div>
+        <div class="form-text mt-2">Held rooms are taken out of availability until the hold expires, is released or is booked.</div>
+    </div>
+    <partial name="_ModalFooter" model="@("Hold")" />
+</form>

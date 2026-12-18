@@ -1,0 +1,15 @@
+@model Guid
+@{ ViewData["Title"] = "Checked in"; }
+<partial name="_DeskNav" />
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-2"></i>
+        <h1 class="h4">@ViewData["Number"] is checked in</h1>
+        <p class="text-body-secondary">Room @ViewData["Rooms"]</p>
+        <div class="d-flex justify-content-center gap-2">
+            <a class="btn btn-primary" asp-action="RegistrationCard" asp-route-id="@Model" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Registration card</a>
+            <a class="btn btn-outline-secondary" asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@Model">Reservation and folio</a>
+            <a class="btn btn-outline-secondary" asp-controller="Lists" asp-action="Arrivals">Arrivals</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,17 @@
+{
+  "version": "3.0",
+  "defaultProvider": "jsdelivr",
+  "libraries": [
+    { "library": "jquery@3.8.0", "destination": "wwwroot/lib/jquery/", "files": [ "dist/jquery.min.js" ] },
+    { "library": "jquery-validation@1.22.1", "destination": "wwwroot/lib/jquery-validation/", "files": [ "dist/jquery.validate.min.js" ] },
+    { "library": "jquery-validation-unobtrusive@4.0.0", "destination": "wwwroot/lib/jquery-validation-unobtrusive/", "files": [ "dist/jquery.validate.unobtrusive.min.js" ] },
+    { "library": "bootstrap@5.3.9", "destination": "wwwroot/lib/bootstrap/", "files": [ "dist/css/bootstrap.min.css", "dist/js/bootstrap.bundle.min.js" ] },
+    { "library": "bootstrap-icons@1.13.2", "destination": "wwwroot/lib/bootstrap-icons/", "files": [ "font/bootstrap-icons.min.css", "font/fonts/bootstrap-icons.woff", "font/fonts/bootstrap-icons.woff2" ] },
+    { "library": "select2@4.2.0", "destination": "wwwroot/lib/select2/", "files": [ "dist/js/select2.min.js", "dist/css/select2.min.css" ] },
+    { "library": "select2-bootstrap-5-theme@1.3.0", "destination": "wwwroot/lib/select2-bootstrap-5-theme/", "files": [ "dist/select2-bootstrap-5-theme.min.css" ] },
+    { "library": "chart.js@4.6.3", "destination": "wwwroot/lib/chart.js/", "files": [ "dist/chart.umd.min.js" ] },
+    { "library": "sweetalert2@11.26.28", "destination": "wwwroot/lib/sweetalert2/", "files": [ "dist/sweetalert2.all.min.js" ] },
+    { "library": "@microsoft/signalr@10.0.11", "destination": "wwwroot/lib/signalr/", "files": [ "dist/browser/signalr.min.js" ] },
+    { "library": "sortablejs@1.15.6", "destination": "wwwroot/lib/sortablejs/", "files": [ "Sortable.min.js" ] }
+  ]
+}

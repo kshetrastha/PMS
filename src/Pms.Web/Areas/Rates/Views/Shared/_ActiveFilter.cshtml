@@ -1,0 +1,7 @@
+@model bool?
+<label for="isActive" class="form-label small text-body-secondary">Status</label>
+<select id="isActive" name="isActive" class="form-select">
+    <option value="" selected="@(Model is null)">All</option>
+    <option value="true" selected="@(Model == true)">Active</option>
+    <option value="false" selected="@(Model == false)">Inactive</option>
+</select>

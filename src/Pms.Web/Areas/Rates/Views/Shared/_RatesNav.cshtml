@@ -1,0 +1,20 @@
+@* Secondary navigation for the Rates area. The sidebar holds the same links; this keeps them one click apart on wide screens. *@
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var links = new (string Controller, string Title, string Icon)[]
+    {
+        ("Calendar", "Calendar", "bi-calendar3"), ("RatePlans", "Rate plans", "bi-tags"), ("Seasons", "Seasons", "bi-sun"),
+        ("DynamicRules", "Dynamic rules", "bi-graph-up-arrow"), ("DepositPolicies", "Deposits", "bi-piggy-bank"),
+        ("CancellationPolicies", "Cancellation", "bi-calendar-x"), ("Channels", "Channels", "bi-broadcast"), ("Taxes", "Taxes", "bi-percent"),
+        ("Quote", "Quote", "bi-calculator"),
+    };
+}
+<ul class="nav nav-underline small mb-3 flex-nowrap overflow-auto">
+    @foreach (var l in links)
+    {
+        <li class="nav-item">
+            <a class="nav-link text-nowrap @(l.Controller == current ? "active" : "")" asp-area="Rates" asp-controller="@l.Controller" asp-action="Index"
+               aria-current="@(l.Controller == current ? "page" : null)"><i class="bi @l.Icon me-1"></i>@l.Title</a>
+        </li>
+    }
+</ul>

@@ -1,0 +1,120 @@
+@using Pms.Web.Areas.Admin.Models
+@model RoleFormViewModel
+@{
+    var readOnly = Model.IsSystem;
+    ViewData["Title"] = Model.IsNew ? "New role" : Model.Name;
+    var total = Model.Groups.Sum(g => g.Items.Count);
+}
+<partial name="_AccessTabs" model="@("Roles")" />
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a asp-action="Index" class="small text-body-secondary text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Roles</a>
+        <h1 class="h3 mb-0 mt-1">
+            <i class="bi bi-shield-lock me-2"></i>@(Model.IsNew ? "New role" : Model.Name)
+            @if (readOnly)
+            {
+                <span class="badge text-bg-secondary fs-6 align-middle ms-2"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>System</span>
+            }
+        </h1>
+    </div>
+    @if (!Model.IsNew)
+    {
+        <div class="d-flex gap-2">
+            @if (Model.UserCount > 0)
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Index" asp-route-roleId="@Model.Id">
+                    <i class="bi bi-people me-1"></i>@Model.UserCount @(Model.UserCount == 1 ? "user" : "users")
+                </a>
+            }
+            <a class="btn btn-outline-secondary" asp-action="Create" asp-route-copyFrom="@Model.Id"><i class="bi bi-copy me-1"></i>Duplicate</a>
+        </div>
+    }
+</div>
+
+@if (readOnly)
+{
+    <div class="alert alert-info d-flex gap-2" role="note">
+        <i class="bi bi-info-circle mt-1" aria-hidden="true"></i>
+        <div>System roles are defined by the application and can't be changed here. To grant a different set, <strong>duplicate</strong> this role and give users the copy.</div>
+    </div>
+}
+
+<form method="post" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" novalidate data-pms-role-form>
+    <input type="hidden" asp-for="Version" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <div class="card mb-4">
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" disabled="@readOnly" autocomplete="off" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="Description" class="form-label"></label>
+                <input asp-for="Description" class="form-control" disabled="@readOnly" placeholder="Who this role is for" autocomplete="off" />
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <h2 class="h5 mb-0">Permissions</h2>
+            <div class="small text-body-secondary"><span data-pms-perm-count>@Model.Permissions.Count</span> of @total selected</div>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <label for="perm-filter" class="visually-hidden">Filter permissions</label>
+            <input id="perm-filter" type="search" class="form-control pms-filter-input" placeholder="Filter permissions" autocomplete="off"  data-pms-perm-filter />
+            @if (!readOnly)
+            {
+                <button type="button" class="btn btn-outline-secondary text-nowrap" data-pms-perm-all="false">Clear all</button>
+            }
+        </div>
+    </div>
+    <span asp-validation-for="Permissions" class="text-danger small d-block mb-2"></span>
+
+    <div class="row g-3" data-pms-perm-groups>
+        @foreach (var g in Model.Groups)
+        {
+            var allOn = g.Selected == g.Items.Count;
+            <div class="col-md-6 col-xxl-4" data-pms-perm-group>
+                <fieldset class="card h-100" disabled="@readOnly">
+                    <legend class="card-header d-flex align-items-center justify-content-between gap-2 mb-0 fs-6 w-100">
+                        <span class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="mod-@g.Slug" data-pms-perm-module checked="@allOn" />
+                            <label class="form-check-label fw-semibold" for="mod-@g.Slug">@g.Module</label>
+                        </span>
+                        <span class="badge text-bg-light" data-pms-perm-module-count>@g.Selected/@g.Items.Count</span>
+                    </legend>
+                    <div class="card-body py-2">
+                        @foreach (var p in g.Items)
+                        {
+                            var id = "perm-" + p.Name.Replace('.', '-');
+                            <div class="form-check py-1" data-pms-perm-item data-pms-perm-text="@($"{p.Name} {p.Description}".ToLowerInvariant())">
+                                <input class="form-check-input" type="checkbox" name="Permissions" value="@p.Name" id="@id" checked="@p.Selected" />
+                                <label class="form-check-label" for="@id">
+                                    @p.Description
+                                    <code class="d-block small text-body-secondary">@p.Name</code>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </fieldset>
+            </div>
+        }
+    </div>
+
+    @if (!readOnly)
+    {
+        <div class="pms-form-actions d-flex justify-content-end gap-2 mt-4">
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>@(Model.IsNew ? "Create role" : "Save role")</button>
+        </div>
+    }
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/pages/admin/roles.js" asp-append-version="true"></script>
+}

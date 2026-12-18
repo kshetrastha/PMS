@@ -1,0 +1,97 @@
+@model TicketDetailViewModel
+@{ ViewData["Title"] = Model.Number; var r = Model.Rights; }
+<partial name="_HkNav" />
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a asp-action="Index">Maintenance</a></li><li class="breadcrumb-item active" aria-current="page">@Model.Number</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@Model.Number · @Model.Where</h1>
+    <div><span class="badge @Model.PriorityClass">@Model.Priority</span> <span class="badge text-bg-secondary">@Model.StatusLabel</span>
+        @if (Model.Block is not null) { <span class="badge text-bg-dark">@Model.Block until @Model.BlockedUntil</span> }</div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3"><div class="card-body">
+            <p class="small text-body-secondary mb-1">@Model.Category · reported <span>@Model.ReportedText</span> @(Model.ReportedBy is null ? "" : $"by {Model.ReportedBy}")</p>
+            <p style="white-space:pre-line">@Model.Description</p>
+            <p class="mb-0"><strong>Assigned:</strong> @(Model.AssignedTo ?? "nobody")</p>
+            @if (Model.Resolution is not null) { <p class="mt-2 mb-0"><strong>Resolution:</strong> @Model.Resolution</p> }
+        </div></div>
+        <div class="card mb-3"><div class="card-header">Photos</div><div class="card-body">
+            @if (Model.Photos.Count == 0) { <p class="text-body-secondary small">No photos yet.</p> }
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                @foreach (var p in Model.Photos)
+                {
+                    <a href="@Url.Action("PhotoFile", new { id = Model.Id, photoId = p.Id })" target="_blank" rel="noopener" title="@p.FileName (@p.Size)">
+                        <img src="@Url.Action("PhotoFile", new { id = Model.Id, photoId = p.Id })" alt="@p.FileName" class="rounded border" style="width:8rem;height:6rem;object-fit:cover" loading="lazy" />
+                    </a>
+                }
+            </div>
+            @if (Model.CanAddPhoto && Model.Open)
+            {
+                <form method="post" asp-action="Photo" asp-route-id="@Model.Id" enctype="multipart/form-data" class="d-flex gap-2">
+                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control" aria-label="Photo" required />
+                    <button type="submit" class="btn btn-outline-primary">Upload</button>
+                </form>
+                <div class="form-text">JPEG, PNG or WebP, up to 5 MB, 6 per ticket.</div>
+            }
+        </div></div>
+        <div class="card"><div class="card-header">History</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var e in Model.Events)
+                {
+                    <li class="list-group-item small"><time data-pms-local-time datetime="@e.AtIso">@e.AtText</time> · <strong>@e.Kind</strong>@(e.Text is null ? "" : $": {e.Text}") <span class="text-body-secondary">@e.User</span></li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        @if (r.MaintenanceManage)
+        {
+            if (Model.Open)
+            {
+                <div class="card mb-3"><div class="card-header">Work on it</div><div class="card-body d-flex flex-column gap-3">
+                    <form method="post" asp-action="Assign" asp-route-id="@Model.Id" class="d-flex gap-2">
+                        <select name="userId" class="form-select" asp-items="Model.Assignees" aria-label="Assign to"><option value="">Someone else (type a name)</option></select>
+                        <input type="text" name="name" class="form-control" placeholder="Contractor" maxlength="120" aria-label="Contractor name" />
+                        <button type="submit" class="btn btn-outline-secondary">Assign</button>
+                    </form>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (Model.Status != MaintenanceStatus.InProgress) { <form method="post" asp-action="Status" asp-route-id="@Model.Id"><input type="hidden" name="status" value="InProgress" /><button type="submit" class="btn btn-outline-primary">Start work</button></form> }
+                        @if (Model.Status != MaintenanceStatus.OnHold) { <form method="post" asp-action="Status" asp-route-id="@Model.Id"><input type="hidden" name="status" value="OnHold" /><button type="submit" class="btn btn-outline-secondary">Put on hold</button></form> }
+                        <form method="post" asp-action="Cancel" asp-route-id="@Model.Id"><button type="submit" class="btn btn-outline-danger">Cancel ticket</button></form>
+                    </div>
+                    <form method="post" asp-action="Resolve" asp-route-id="@Model.Id">
+                        <label for="resolution" class="form-label small">Resolution</label>
+                        <textarea id="resolution" name="resolution" class="form-control mb-2" rows="2" maxlength="2000" required></textarea>
+                        <button type="submit" class="btn btn-success">Mark resolved</button>
+                    </form>
+                </div></div>
+            }
+            else if (Model.Status == MaintenanceStatus.Resolved)
+            {
+                <div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2">
+                    <form method="post" asp-action="Close" asp-route-id="@Model.Id"><button type="submit" class="btn btn-primary">Close ticket</button></form>
+                    <form method="post" asp-action="Status" asp-route-id="@Model.Id"><input type="hidden" name="status" value="InProgress" /><button type="submit" class="btn btn-outline-secondary">Reopen</button></form>
+                </div><div class="card-footer small text-body-secondary">Closing ends any block: the room returns to service as dirty.</div></div>
+            }
+            if (Model.RoomId is not null && r.OutOfOrder && (Model.Open || Model.Status == MaintenanceStatus.Resolved))
+            {
+                <div class="card"><div class="card-header">Room availability</div><div class="card-body">
+                    <form method="post" asp-action="Block" asp-route-id="@Model.Id" class="row g-2 align-items-end">
+                        <div class="col-6"><label for="blockStatus" class="form-label small">Status</label>
+                            <select id="blockStatus" name="status" class="form-select" disabled="@Model.Blocked">
+                                <option value="OutOfOrder">Out of order</option><option value="OutOfService">Out of service</option>
+                            </select>
+                            @if (Model.Blocked) { <input type="hidden" name="status" value="OutOfOrder" /> }</div>
+                        <div class="col-6"><label for="until" class="form-label small">Expected back on</label>
+                            <input id="until" name="until" type="date" class="form-control" value="@Model.DefaultUntil" required /></div>
+                        <div class="col-12"><button type="submit" class="btn btn-outline-dark">@(Model.Blocked ? "Change date" : "Take room out")</button></div>
+                    </form>
+                    @if (Model.Blocked)
+                    {
+                        <form method="post" asp-action="Unblock" asp-route-id="@Model.Id" class="mt-2"><button type="submit" class="btn btn-outline-success">Back in service now</button></form>
+                    }
+                </div></div>
+            }
+        }
+    </div>
+</div>

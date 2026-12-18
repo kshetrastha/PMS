@@ -1,0 +1,31 @@
+@model LostDemandIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="recorded" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Recorded</th>
+            <th>Kind</th><th>Reason</th>
+            <th pms-sort="arrival" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Stay</th>
+            <th>Request</th><th>Contact</th><th class="text-end">Quoted</th><th>Notes</th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="8" class="text-center text-body-secondary py-5">No lost demand recorded for these filters.</td></tr> }
+        @foreach (var l in list.Items)
+        {
+            <tr>
+                <td class="small text-nowrap">@ResFormat.Date(l.RecordedOn)@if (l.RecordedBy is not null) { <div class="text-body-secondary">@l.RecordedBy</div> }</td>
+                <td><span class="badge @(l.Kind == LostDemandKind.Denial ? "text-bg-danger" : "text-bg-warning")">@l.Kind</span></td>
+                <td class="small">@l.Reason</td>
+                <td class="small text-nowrap">@ResFormat.Stay(l.Arrival, l.Departure)</td>
+                <td class="small">@l.Rooms × @(l.RoomType ?? "any")@(l.RatePlan is null ? "" : $" · {l.RatePlan}")</td>
+                <td class="small">@l.Contact</td>
+                <td class="small text-end">@l.Quoted</td>
+                <td class="small">@l.Notes</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

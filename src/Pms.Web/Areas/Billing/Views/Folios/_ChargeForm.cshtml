@@ -1,0 +1,49 @@
+@model ChargeFormViewModel
+<form method="post" asp-action="Charge" asp-route-id="@Model.FolioId" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@("Post charge")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="mb-3">
+            <label asp-for="TransactionCodeId" class="form-label"></label>
+            <select asp-for="TransactionCodeId" class="form-select" asp-items="Model.Codes"></select>
+            <span asp-validation-for="TransactionCodeId" class="text-danger small"></span>
+            <div class="form-text">Taxes and service charge are added as separate lines.</div>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-4">
+                <label asp-for="Quantity" class="form-label"></label>
+                <input asp-for="Quantity" class="form-control" type="number" step="0.001" min="0.001" />
+                <span asp-validation-for="Quantity" class="text-danger small"></span>
+            </div>
+            <div class="col-8">
+                <label asp-for="UnitPrice" class="form-label"></label>
+                <input asp-for="UnitPrice" class="form-control" type="number" step="0.01" min="0" />
+                <span asp-validation-for="UnitPrice" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label">Description (optional)</label>
+            <input asp-for="Description" class="form-control" maxlength="200" />
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-6">
+                <label asp-for="Reference" class="form-label"></label>
+                <input asp-for="Reference" class="form-control" maxlength="100" />
+            </div>
+            <div class="col-6">
+                <label asp-for="ServiceDate" class="form-label"></label>
+                <input asp-for="ServiceDate" class="form-control" type="date" />
+                <div class="form-text">Defaults to the business date.</div>
+            </div>
+        </div>
+        <div class="form-check mb-2">
+            <input asp-for="AutoRoute" class="form-check-input" data-pms-autoroute />
+            <label asp-for="AutoRoute" class="form-check-label">Let routing rules choose the window</label>
+        </div>
+        <div data-pms-window-pick>
+            <label asp-for="WindowNumber" class="form-label">Window</label>
+            <select asp-for="WindowNumber" class="form-select" asp-items="Model.Windows"></select>
+        </div>
+    </div>
+    <partial name="_ModalFooter" model="@("Post")" />
+</form>

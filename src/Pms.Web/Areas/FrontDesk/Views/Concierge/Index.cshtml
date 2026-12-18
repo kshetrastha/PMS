@@ -1,0 +1,26 @@
+@using Pms.Contracts.Integrations
+@model ConciergeIndexViewModel
+@{ ViewData["Title"] = "Concierge"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-bell me-2"></i>Concierge</h1>
+    <div>
+        <a class="btn btn-outline-secondary" asp-action="Vendors"><i class="bi bi-people me-1"></i>Vendors</a>
+        @if (Model.CanManage) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#concierge-list"><i class="bi bi-plus-lg me-1"></i>New request</button> }
+    </div>
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#concierge-list" role="search">
+            <div class="col-md-3"><label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Guest, confirmation or details" data-pms-search autocomplete="off" /></div>
+            <div class="col-md-3"><label for="status" class="form-label small text-body-secondary">Status</label>
+                <select id="status" name="status" class="form-select" asp-items='ConciergeFormat.Options(Model.Status, "Any status")'></select></div>
+            <div class="col-md-2"><label for="from" class="form-label small text-body-secondary">From</label><input id="from" name="from" type="date" class="form-control" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-2"><label for="to" class="form-label small text-body-secondary">To</label><input id="to" name="to" type="date" class="form-control" value="@Model.To?.ToString("yyyy-MM-dd")" /></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="concierge-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_ConciergeList" model="Model" /></div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/frontdesk/frontdesk.js" asp-append-version="true"></script> }

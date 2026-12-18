@@ -1,0 +1,89 @@
+@using Pms.Web.Areas.Admin.Models
+@model PermissionsIndexViewModel
+@{ ViewData["Title"] = "Permissions"; }
+<partial name="_AccessTabs" model="@("Permissions")" />
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-key me-2"></i>Permissions</h1>
+        <p class="text-body-secondary mb-0">Every permission in the system (@Model.PermissionCount), and which roles hold it. Change a custom role to change what its users can do.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="Roles" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New role</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row g-2 align-items-end mb-3" role="search">
+            <div class="col-md-5">
+                <label for="matrix-filter" class="form-label small text-body-secondary">Search</label>
+                <input id="matrix-filter" type="search" class="form-control" placeholder="Permission name or description" autocomplete="off" data-pms-matrix-filter />
+            </div>
+            <div class="col-md-3">
+                <label for="matrix-module" class="form-label small text-body-secondary">Module</label>
+                <select id="matrix-module" class="form-select" data-pms-matrix-module>
+                    <option value="">All modules</option>
+                    @foreach (var g in Model.Groups)
+                    {
+                        <option value="@g.Slug">@g.Module</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="table-responsive pms-matrix-wrap">
+            <table class="table table-sm align-middle mb-0 pms-matrix" id="permission-matrix">
+                <thead>
+                <tr>
+                    <th scope="col" class="pms-matrix-name">Permission</th>
+                    @foreach (var r in Model.Roles)
+                    {
+                        <th scope="col" class="text-center pms-matrix-role">
+                            <a asp-controller="Roles" asp-action="Edit" asp-route-id="@r.Id" title="@(r.IsSystem ? "System role" : "Custom role")">@r.Name</a>
+                            @if (!r.IsSystem)
+                            {
+                                <span class="badge text-bg-info pms-matrix-tag">Custom</span>
+                            }
+                        </th>
+                    }
+                </tr>
+                </thead>
+                @foreach (var g in Model.Groups)
+                {
+                    <tbody data-pms-matrix-group="@g.Slug">
+                    <tr class="pms-matrix-module">
+                        <th scope="rowgroup" colspan="@(Model.Roles.Count + 1)">@g.Module</th>
+                    </tr>
+                    @foreach (var p in g.Rows)
+                    {
+                        <tr data-pms-matrix-row data-pms-perm-text="@($"{p.Name} {p.Description}".ToLowerInvariant())">
+                            <th scope="row" class="pms-matrix-name fw-normal">
+                                @p.Description
+                                <code class="d-block small text-body-secondary">@p.Name</code>
+                            </th>
+                            @foreach (var r in Model.Roles)
+                            {
+                                <td class="text-center">
+                                    @if (p.RoleIds.Contains(r.Id))
+                                    {
+                                        <i class="bi bi-check-circle-fill pms-matrix-yes" role="img" aria-label="@r.Name: yes"></i>
+                                    }
+                                    else
+                                    {
+                                        <span class="pms-matrix-no" aria-label="@r.Name: no">·</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                }
+                <tbody data-pms-matrix-empty hidden>
+                <tr><td colspan="@(Model.Roles.Count + 1)" class="text-center text-body-secondary py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No permissions match these filters.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/admin/permissions.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,29 @@
+# Local development database.
+#   docker compose up -d
+# Host port 5433 (5432 is often taken by a native PostgreSQL install).
+# Roles created by docker/postgres/init/01-roles.sql:
+#   pms_owner  owns the schema; used for migrations (and by Pms.Web in Development, which migrates on startup)
+#   pms_app    runtime role for deployed hosts: DML only, and no UPDATE/DELETE/TRUNCATE on audit_logs
+# Passwords below are for local development only.
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: pms-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_dev
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pms-db-data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pms-db-data:

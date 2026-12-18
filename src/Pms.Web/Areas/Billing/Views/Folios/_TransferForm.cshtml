@@ -1,0 +1,35 @@
+@model TransferFormViewModel
+<form method="post" asp-action="@(Model.IsBalance ? "BalanceTransfer" : "Transfer")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@(Model.IsBalance ? $"Transfer balance of window {Model.FromWindowNumber}" : "Transfer entry")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="FolioId" /><input type="hidden" asp-for="FromWindowNumber" /><input type="hidden" asp-for="IsBalance" /><input type="hidden" asp-for="Info" />
+        @if (Model.Info is not null) { <div class="alert alert-info py-2 small">@Model.Info</div> }
+        <div class="mb-3">
+            <label asp-for="TargetFolioId" class="form-label"></label>
+            <select asp-for="TargetFolioId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("Lookup")">
+                @if (Model.TargetFolioId is { } t) { <option value="@t" selected>@(Model.TargetFolioText ?? "This folio")</option> }
+            </select>
+            <span asp-validation-for="TargetFolioId" class="text-danger small"></span>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-4">
+                <label asp-for="TargetWindowNumber" class="form-label"></label>
+                <input asp-for="TargetWindowNumber" class="form-control" type="number" min="1" max="8" />
+                <span asp-validation-for="TargetWindowNumber" class="text-danger small"></span>
+            </div>
+            @if (Model.IsBalance)
+            {
+                <div class="col-8">
+                    <label asp-for="Amount" class="form-label"></label>
+                    <input asp-for="Amount" class="form-control" type="number" step="0.01" min="0.01" />
+                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                </div>
+            }
+        </div>
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500"></textarea>
+        <span asp-validation-for="Reason" class="text-danger small"></span>
+    </div>
+    <partial name="_ModalFooter" model="@("Transfer")" />
+</form>

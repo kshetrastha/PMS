@@ -1,0 +1,30 @@
+@model DocumentFormViewModel
+<form method="post" asp-action="@(Model.IsNew ? "AddDocument" : "EditDocument")" asp-route-id="@Model.GuestId" asp-route-docId="@Model.Id"
+      enctype="multipart/form-data" data-pms-modal-form novalidate autocomplete="off">
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "Add identity document" : "Edit identity document")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Type" class="form-label"></label><select asp-for="Type" asp-items="Model.TypeOptions" class="form-select"></select><span asp-validation-for="Type" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="IssuingCountryCode" class="form-label"></label><select asp-for="IssuingCountryCode" asp-items="Model.CountryOptions" class="form-select" data-pms-select2></select><span asp-validation-for="IssuingCountryCode" class="text-danger small"></span></div>
+            <div class="col-md-7">
+                <label asp-for="Number" class="form-label"></label>
+                <input asp-for="Number" class="form-control font-monospace" autocomplete="off" spellcheck="false" placeholder="@(Model.IsNew ? "" : $"{Model.MaskedNumber} (leave empty to keep)")" />
+                <span asp-validation-for="Number" class="text-danger small"></span>
+            </div>
+            <div class="col-md-5"><label asp-for="ExpiryDate" class="form-label"></label><input asp-for="ExpiryDate" type="date" class="form-control" /><span asp-validation-for="ExpiryDate" class="text-danger small"></span></div>
+            <div class="col-12">
+                <label asp-for="Image" class="form-label"></label>
+                <input asp-for="Image" type="file" class="form-control" accept="image/jpeg,image/png,application/pdf" />
+                <span asp-validation-for="Image" class="text-danger small"></span>
+                @if (Model.HasImage) { <div class="form-text">A scan is on file; choosing a new one replaces it.</div> }
+                <div class="form-text">Scans are encrypted before they are stored.</div>
+            </div>
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

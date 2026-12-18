@@ -1,0 +1,38 @@
+@model DynamicRulesIndexViewModel
+@{ ViewData["Title"] = "Dynamic pricing rules"; }
+<partial name="_RatesNav" />
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Dynamic pricing rules</h1>
+    @if (Model.Rights.CanCreate)
+    {
+        <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#rules-list"><i class="bi bi-plus-lg me-1"></i>New rule</button>
+    }
+</div>
+<p class="text-body-secondary small mb-4">
+    Rules apply only to plans with dynamic pricing on. Within each kind the highest-priority matching rule wins; the kinds stack in the order
+    occupancy → day of week → lead time, each on the previous result. No night goes below the room type's floor.
+    Occupancy reads 0% until reservations exist.
+</p>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#rules-list" role="search">
+            <div class="col-md-4">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Name" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-3">
+                <label for="kind" class="form-label small text-body-secondary">Kind</label>
+                <select id="kind" name="kind" class="form-select" asp-items="Model.KindOptions"><option value="">All</option></select>
+            </div>
+            <div class="col-md-3"><partial name="_ActiveFilter" model="Model.IsActive" /></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="rules-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_List" model="Model" /></div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/rates/rates.js" asp-append-version="true"></script>
+}

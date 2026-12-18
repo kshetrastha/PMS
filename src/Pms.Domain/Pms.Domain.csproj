@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Pms.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

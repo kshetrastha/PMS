@@ -1,0 +1,33 @@
+@model OutletFormViewModel
+<form method="post" asp-action="Save" data-pms-modal-form novalidate>
+    <partial name="_ModalHeader" model="@(Model.Id is null ? "New POS outlet" : $"Edit {Model.Code}")" />
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Version" />
+        <div class="row g-2 mb-3">
+            <div class="col-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" maxlength="16" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" maxlength="128" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="DefaultTransactionCodeId" class="form-label"></label>
+            <select asp-for="DefaultTransactionCodeId" class="form-select" asp-items="Model.CodeOptions"><option value="">Choose…</option></select>
+            <span asp-validation-for="DefaultTransactionCodeId" class="text-danger small"></span>
+        </div>
+        <div class="form-check mb-3"><input asp-for="AmountsIncludeTax" class="form-check-input" /><label asp-for="AmountsIncludeTax" class="form-check-label"></label>
+            <div class="form-text">Must match the codes' "price includes tax" setting.</div></div>
+        <h3 class="h6">Per item category (optional)</h3>
+        <div class="row g-2 mb-2">
+            @for (var i = 0; i < Model.Mappings.Count; i++)
+            {
+                <div class="col-6">
+                    <input type="hidden" asp-for="Mappings[i].Category" />
+                    <label class="form-label small mb-0" for="Mappings_@(i)__TransactionCodeId">@Model.Mappings[i].Category</label>
+                    <select asp-for="Mappings[i].TransactionCodeId" class="form-select form-select-sm" asp-items="Model.CodeOptions"><option value="">Default code</option></select>
+                </div>
+            }
+        </div>
+        <span asp-validation-for="Mappings" class="text-danger small"></span>
+        <div class="form-check mt-2"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+    </div>
+    <partial name="_ModalFooter" model="@("Save")" />
+</form>

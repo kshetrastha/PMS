@@ -1,0 +1,37 @@
+@model AllocationsViewModel
+@{ ViewData["Title"] = "Channel allocations"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-diagram-2 me-2"></i>Channel allocations</h1>
+    @if (Model.CanSet) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Set", new { channelId = Model.ChannelId })" data-pms-reload-page="true"><i class="bi bi-sliders me-1"></i>Set allocation</button> }
+</div>
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-md-3"><label for="from" class="form-label small text-body-secondary">From</label><input id="from" name="from" type="date" class="form-control" value="@ResFormat.Iso(Model.From)" /></div>
+    <div class="col-md-2"><label for="days" class="form-label small text-body-secondary">Days</label><select id="days" name="days" class="form-select" data-pms-autosubmit>@foreach (var d in new[] { 7, 14, 21, 31 }) { <option value="@d" selected="@(Model.Days == d)">@d</option> }</select></div>
+    <div class="col-md-4"><label for="channelId" class="form-label small text-body-secondary">Channel</label><select id="channelId" name="channelId" class="form-select" asp-items="Model.ChannelOptions" data-pms-autosubmit></select></div>
+    <div class="col-md-2"><button type="submit" class="btn btn-outline-secondary">Show</button></div>
+</form>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle text-center mb-0">
+            <thead class="table-light"><tr><th class="text-start">Channel</th><th class="text-start">Type</th>@foreach (var d in Model.Dates) { <th class="small">@d.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)<br />@d.Day</th> }</tr></thead>
+            <tbody>
+            @if (Model.Rows.Count == 0) { <tr><td colspan="@(Model.Dates.Count + 2)" class="text-body-secondary py-4">No allocations in this period. Without an allocation a channel sells from general availability.</td></tr> }
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <th class="text-start text-nowrap small" scope="row">@r.Channel@if (r.FreeSell) { <span class="badge text-bg-light border ms-1">free sell</span> }</th>
+                    <td class="text-start small">@r.RoomType</td>
+                    @foreach (var c in r.Cells)
+                    {
+                        <td class="small @c.Css" title="@(c.Allocated == 0 ? "" : $"{c.Mode}{(c.Mode == AllocationMode.Hard && !c.SetsAside ? " (released)" : "")}: {c.Picked} of {c.Allocated} picked up")">
+                            @if (c.Allocated > 0) { <span class="fw-semibold">@c.Picked/@c.Allocated</span> }
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-body-secondary mt-2">Cells show picked up / allocated. Blue: hard (rooms set aside for the channel until the release date). Yellow: soft (a cap on the channel, nothing set aside). Grey: hard allocation past its release date.</p>

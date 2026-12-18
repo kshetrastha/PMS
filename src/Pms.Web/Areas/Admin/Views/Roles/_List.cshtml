@@ -1,0 +1,79 @@
+@using Pms.Web.Areas.Admin.Models
+@model RolesIndexViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+}
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="roles-table">
+        <thead>
+        <tr>
+            <th pms-sort="name" pms-default="true" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Role</th>
+            <th pms-sort="type" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Type</th>
+            <th class="text-end">Permissions</th>
+            <th class="text-end">Users</th>
+            <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr>
+                <td colspan="5" class="text-center text-body-secondary py-5">
+                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                    @(string.IsNullOrWhiteSpace(list.Search) && Model.IsSystem is null ? "No roles yet." : "No roles match these filters.")
+                </td>
+            </tr>
+        }
+        @foreach (var r in list.Items)
+        {
+            <tr>
+                <td>
+                    <a class="fw-semibold" asp-action="Edit" asp-route-id="@r.Id">@r.Name</a>
+                    @if (!string.IsNullOrWhiteSpace(r.Description))
+                    {
+                        <div class="small text-body-secondary">@r.Description</div>
+                    }
+                </td>
+                <td>
+                    @if (r.IsSystem)
+                    {
+                        <span class="badge text-bg-secondary"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>System</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-info">Custom</span>
+                    }
+                </td>
+                <td class="text-end">@r.PermissionCount</td>
+                <td class="text-end">
+                    @if (r.UserCount > 0)
+                    {
+                        <a asp-controller="Users" asp-action="Index" asp-route-roleId="@r.Id" title="Users with this role">@r.UserCount</a>
+                    }
+                    else
+                    {
+                        <span class="text-body-secondary">0</span>
+                    }
+                </td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@r.Id">
+                        @if (r.IsSystem)
+                        {
+                            <i class="bi bi-eye"></i><text> View</text>
+                        }
+                        else
+                        {
+                            <i class="bi bi-pencil"></i><text> Edit</text>
+                        }
+                    </a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Create" asp-route-copyFrom="@r.Id" title="New role starting from these permissions">
+                        <i class="bi bi-copy"></i><span class="visually-hidden">Duplicate @r.Name</span>
+                    </a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

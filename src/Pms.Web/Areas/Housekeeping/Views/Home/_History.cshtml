@@ -1,0 +1,31 @@
+@model HistoryViewModel
+<div class="modal-header">
+    <h2 class="modal-title fs-5">Room @Model.RoomNumber · status history</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="text-body-secondary mb-0">No changes recorded yet.</p>
+    }
+    else
+    {
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>When</th><th>What</th><th>Change</th><th>Why</th><th>Who</th></tr></thead>
+            <tbody>
+            @foreach (var h in Model.Rows)
+            {
+                <tr>
+                    <td class="small text-nowrap"><time data-pms-local-time datetime="@h.AtIso">@h.AtText</time></td>
+                    <td class="small">@h.Dimension</td>
+                    <td class="small">@h.Change</td>
+                    <td class="small">@h.Cause</td>
+                    <td class="small">@(h.User ?? "System")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (Model.Total > Model.Rows.Count) { <p class="small text-body-secondary mt-2 mb-0">The latest @Model.Rows.Count of @Model.Total changes.</p> }
+    }
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>

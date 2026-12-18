@@ -1,0 +1,32 @@
+@model ExportsIndexViewModel
+@{ ViewData["Title"] = "Accounting export"; }
+<partial name="_BillingNav" />
+<h1 class="h3 mb-3"><i class="bi bi-journal-arrow-up me-2"></i>Accounting export</h1>
+<p class="text-body-secondary small">After each night audit the day's journal (revenue, payments, guest ledger and deposits by GL account) is exported automatically and sent to the accounting interface. Exporting a date again creates a new version; earlier versions are kept.</p>
+@if (Model.Issues.Count > 0)
+{
+    <div class="alert alert-warning">
+        <strong>@Model.Issues.Count item(s) have no GL account</strong>; their lines go to <code>UNMAPPED</code>:
+        @string.Join(", ", Model.Issues.Take(12).Select(i => $"{i.Kind} {i.Code}"))@(Model.Issues.Count > 12 ? "…" : "").
+        Set the account on the transaction code or tax.
+    </div>
+}
+<div class="card mb-3">
+    <form method="post" asp-action="Run" class="card-body row g-2 align-items-end" data-pms-confirm="Export this business date again as a new version?">
+        <div class="col-md-3"><label for="businessDate" class="form-label small text-body-secondary">Closed business date</label>
+            <input id="businessDate" name="businessDate" type="date" class="form-control" value="@Model.SuggestedDate.ToString("yyyy-MM-dd")" required /></div>
+        <div class="col-md-3"><button type="submit" class="btn btn-primary"><i class="bi bi-play me-1"></i>Export now</button></div>
+    </form>
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#exports-list">
+            <div class="col-md-3"><label for="from" class="form-label small text-body-secondary">From</label><input id="from" name="from" type="date" class="form-control" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-3"><label for="to" class="form-label small text-body-secondary">To</label><input id="to" name="to" type="date" class="form-control" value="@Model.To?.ToString("yyyy-MM-dd")" /></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="exports-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_List" model="Model" /></div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/billing/billing.js" asp-append-version="true"></script> }

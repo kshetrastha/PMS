@@ -1,0 +1,73 @@
+@model GuestIndexViewModel
+@{ ViewData["Title"] = "Guests"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-people me-2"></i>Guests</h1>
+    <div class="d-flex gap-2">
+        @if (Model.CanMerge)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="Duplicates" asp-action="Index"><i class="bi bi-intersect me-1"></i>Duplicate review</a>
+        }
+        @if (Model.CanCreate)
+        {
+            <a class="btn btn-primary" asp-action="Create"><i class="bi bi-person-plus me-1"></i>New guest</a>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="post" asp-action="FindByDocument" class="row g-2 align-items-end" autocomplete="off">
+            <div class="col-md-5">
+                <label for="number" class="form-label small text-body-secondary">Find by ID document number</label>
+                <input id="number" name="number" type="text" class="form-control" placeholder="Passport, MyKad or licence number" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search me-1"></i>Find</button></div>
+            <div class="col-md-5 small text-body-secondary">Matched exactly against the encrypted record; the number is not kept in the address bar or history.</div>
+        </form>
+        @if (Model.DocumentMessage is not null)
+        {
+            <div class="alert alert-info py-2 mt-3 mb-0" role="status">@Model.DocumentMessage</div>
+            @if (Model.DocumentMatches is { Count: > 0 } matches)
+            {
+                <ul class="list-group mt-2">
+                    @foreach (var g in matches)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <a asp-action="Details" asp-route-id="@g.Id" class="fw-semibold">@g.Name</a>
+                            <span class="small text-body-secondary">@g.Email @g.Phone</span>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#guests-list" role="search">
+            <div class="col-md-5">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Name, email or phone" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-2">
+                <label for="vipLevel" class="form-label small text-body-secondary">VIP</label>
+                <select id="vipLevel" name="vipLevel" class="form-select">
+                    <option value="" selected="@(Model.VipLevel is null)">Any</option>
+                    @for (var i = 1; i <= 5; i++) { <option value="@i" selected="@(Model.VipLevel == i)">VIP @i</option> }
+                </select>
+            </div>
+            <div class="col-md-3"><partial name="_ActiveFilter" model="Model.IsActive" /></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="guests-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/guests/guests.js" asp-append-version="true"></script>
+}

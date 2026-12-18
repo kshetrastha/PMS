@@ -1,0 +1,97 @@
+@model QuotePageViewModel
+@{
+    ViewData["Title"] = "Rate quote";
+    var f = Model.Form;
+}
+<partial name="_RatesNav" />
+<h1 class="h3 mb-2"><i class="bi bi-calculator me-2"></i>Rate quote</h1>
+<p class="text-body-secondary small mb-4">Prices a stay exactly as reservations will: nightly breakdown, taxes, restrictions, deposit and cancellation terms.</p>
+
+<form method="get" asp-action="Index" class="card mb-4" id="quote-form">
+    <div class="card-body row g-3 align-items-end">
+        <div class="col-md-3">
+            <label for="RatePlanId" class="form-label">Rate plan</label>
+            <select id="RatePlanId" name="RatePlanId" class="form-select" asp-items="Model.PlanOptions" required></select>
+        </div>
+        <div class="col-md-3">
+            <label for="RoomTypeId" class="form-label">Room type</label>
+            <select id="RoomTypeId" name="RoomTypeId" class="form-select" asp-items="Model.RoomTypeOptions" required></select>
+        </div>
+        <div class="col-md-2">
+            <label for="Arrival" class="form-label">Arrival</label>
+            <input id="Arrival" name="Arrival" type="date" class="form-control" value="@f.Arrival?.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-md-2">
+            <label for="Departure" class="form-label">Departure</label>
+            <input id="Departure" name="Departure" type="date" class="form-control" value="@f.Departure?.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-md-1">
+            <label for="Adults" class="form-label">Adults</label>
+            <input id="Adults" name="Adults" type="number" min="1" max="20" class="form-control" value="@f.Adults" />
+        </div>
+        <div class="col-md-1">
+            <label for="Children" class="form-label">Children</label>
+            <input id="Children" name="Children" type="number" min="0" max="20" class="form-control" value="@f.Children" />
+        </div>
+        <div class="col-md-2">
+            <label for="Nationality" class="form-label">Nationality</label>
+            <input id="Nationality" name="Nationality" maxlength="2" class="form-control text-uppercase" value="@f.Nationality" placeholder="e.g. MY" />
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Quote</button></div>
+    </div>
+</form>
+
+@if (Model.Errors.Count > 0)
+{
+    <div class="alert alert-danger"><ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div>
+}
+@if (Model.Result is { } q)
+{
+    <div class="card" id="quote-result">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">@q.Title</span>
+            @if (q.Sellable) { <span class="badge text-bg-success">Sellable</span> } else { <span class="badge text-bg-danger">Not sellable</span> }
+        </div>
+        <div class="card-body">
+            @foreach (var v in q.Violations) { <div class="alert alert-danger py-1 px-2 small mb-2"><i class="bi bi-x-octagon me-1"></i>@v</div> }
+            @foreach (var w in q.Warnings) { <div class="alert alert-warning py-1 px-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>@w</div> }
+            <div class="table-responsive">
+                <table class="table table-sm align-middle" id="quote-nights">
+                    <thead><tr><th>Night</th><th class="text-end">Base</th><th>How the price was set</th><th class="text-end">Price</th><th>Package and taxes</th><th class="text-end">Room revenue</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var n in q.Nights)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@n.Date</td>
+                            <td class="text-end">@n.Base</td>
+                            <td class="small">
+                                @if (n.Parent is not null) { <div>@n.Parent</div> }
+                                @if (n.Season is not null) { <div>@n.Season</div> }
+                                @if (n.Extras is not null) { <div>@n.Extras</div> }
+                                @foreach (var a in n.Adjustments) { <div>@a</div> }
+                                @if (n.Override is not null) { <div class="text-info-emphasis">@n.Override</div> }
+                                @if (n.Floor) { <div class="text-warning-emphasis">Raised to the floor</div> }
+                            </td>
+                            <td class="text-end fw-semibold">@n.Price</td>
+                            <td class="small">
+                                @foreach (var c in n.Components) { <div>@c</div> }
+                                @foreach (var t in n.Taxes) { <div>@t</div> }
+                            </td>
+                            <td class="text-end">@n.RoomRevenue</td>
+                            <td class="text-end fw-semibold">@n.Total</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Room price</dt><dd class="col-sm-9">@q.TotalPrice</dd>
+                <dt class="col-sm-3">Taxes (all)</dt><dd class="col-sm-9">@q.TotalTaxes</dd>
+                <dt class="col-sm-3">Taxes added on top</dt><dd class="col-sm-9">@q.TaxesOnTop</dd>
+                <dt class="col-sm-3">Guest pays</dt><dd class="col-sm-9 fw-bold" id="quote-total">@q.Total</dd>
+                @if (q.Deposit is not null) { <dt class="col-sm-3">Deposit</dt><dd class="col-sm-9">@q.Deposit</dd> }
+                @if (q.Cancellation is not null) { <dt class="col-sm-3">Cancellation</dt><dd class="col-sm-9">@q.Cancellation</dd> }
+            </dl>
+        </div>
+    </div>
+}

@@ -1,0 +1,25 @@
+@model PackageBreakdownViewModel
+@if (Model.Error is not null)
+{
+    <div class="text-body-secondary small">@Model.Error</div>
+    return;
+}
+<div class="small text-body-secondary mb-2">One night for @Model.RoomTypeCode at 2 adults, using the current taxes.</div>
+<table class="table table-sm mb-2" id="package-breakdown-table">
+    <tbody>
+    <tr class="fw-semibold"><td>Package price</td><td></td><td class="text-end">@Model.Price</td></tr>
+    @foreach (var l in Model.Lines)
+    {
+        <tr><td>@l.Name</td><td class="small text-body-secondary">@l.Detail</td><td class="text-end">@l.Amount</td></tr>
+    }
+    <tr><td>Room revenue</td><td class="small text-body-secondary">the remainder</td><td class="text-end" data-pms-room-revenue>@Model.RoomRevenue</td></tr>
+    </tbody>
+</table>
+@if (Model.TaxesOnTop is not null)
+{
+    <div class="small">Added on top: @Model.TaxesOnTop. Guest pays <strong>@Model.Total</strong>.</div>
+}
+@foreach (var w in Model.Warnings)
+{
+    <div class="alert alert-warning py-1 px-2 small mt-2 mb-0">@w</div>
+}

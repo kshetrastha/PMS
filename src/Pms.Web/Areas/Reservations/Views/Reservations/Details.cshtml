@@ -1,0 +1,129 @@
+@model ReservationDetailsViewModel
+@{ ViewData["Title"] = $"Reservation {Model.Number}"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-calendar-check me-2"></i>@Model.Number <partial name="_StatusBadge" model="Model.Status" /></h1>
+        <div class="text-body-secondary">
+            <a asp-area="Guests" asp-controller="Guests" asp-action="Details" asp-route-id="@Model.BookerId">@Model.Booker</a>
+            · @ResFormat.Stay(Model.Arrival, Model.Departure)
+            @if (Model.GroupCode is not null) { <span>· group <a asp-controller="Groups" asp-action="Details" asp-route-id="@Model.GroupId">@Model.GroupCode</a></span> }
+        </div>
+        @if (Model.Status == ReservationStatus.OnHold && Model.OptionUntilUtc is { } option)
+        {
+            <div class="small text-warning-emphasis mt-1"><i class="bi bi-hourglass-split me-1"></i>Option until <time data-pms-local-time datetime="@option.ToString("O")">@option.ToString("yyyy-MM-dd HH:mm") UTC</time>; cancelled automatically if not confirmed.</div>
+        }
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.Desk is { } desk)
+        {
+            if (desk.CanCheckIn) { <a class="btn btn-primary" asp-area="FrontDesk" asp-controller="CheckIn" asp-action="Index" asp-route-id="@Model.Id"><i class="bi bi-box-arrow-in-right me-1"></i>Check in</a> }
+            if (desk.CanCheckOut) { <a class="btn btn-primary" asp-area="FrontDesk" asp-controller="CheckOut" asp-action="Index" asp-route-id="@Model.Id"><i class="bi bi-box-arrow-right me-1"></i>Check out</a> }
+            if (Model.Status == ReservationStatus.CheckedIn) { <a class="btn btn-outline-secondary" asp-area="FrontDesk" asp-controller="CheckIn" asp-action="RegistrationCard" asp-route-id="@Model.Id" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Registration card</a> }
+            if (desk.CanUndoNoShow) { <button type="button" class="btn btn-outline-warning" data-pms-modal="@Url.Action("Undo", "Lists", new { area = "FrontDesk", id = Model.Id, number = Model.Number })" data-pms-reload-page="true"><i class="bi bi-arrow-counterclockwise me-1"></i>Undo no-show</button> }
+        }
+        @if (Model.CanModify) { <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil me-1"></i>Modify</a> }
+        @if (Model.CanConfirm)
+        {
+            <form method="post" asp-action="Confirm" asp-route-id="@Model.Id" data-pms-confirm="Confirm this reservation?">
+                <button type="submit" class="btn btn-success"><i class="bi bi-check2 me-1"></i>Confirm</button>
+            </form>
+        }
+        @if (Model.CanReinstate)
+        {
+            <button type="button" class="btn btn-outline-success" data-pms-modal="@Url.Action("Reinstate", new { id = Model.Id })" data-pms-reload-page="true"><i class="bi bi-arrow-counterclockwise me-1"></i>Reinstate</button>
+        }
+        @if (Model.CanNoShow)
+        {
+            <button type="button" class="btn btn-outline-danger" data-pms-modal="@Url.Action("NoShow", new { id = Model.Id })" data-pms-reload-page="true"><i class="bi bi-person-x me-1"></i>No-show</button>
+        }
+        @if (Model.CanCancel)
+        {
+            <button type="button" class="btn btn-outline-danger" data-pms-modal="@Url.Action("Cancel", new { id = Model.Id })" data-pms-reload-page="true"><i class="bi bi-x-circle me-1"></i>Cancel</button>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Booking</div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-5">Total</dt><dd class="col-7 fw-semibold">@Model.Total</dd>
+                    @if (Model.DepositDue is not null) { <dt class="col-5">Deposit due</dt><dd class="col-7">@Model.DepositDue</dd> }
+                    @if (Model.Penalty is not null) { <dt class="col-5">Penalty</dt><dd class="col-7 text-danger">@Model.Penalty</dd> }
+                    <dt class="col-5">Guarantee</dt><dd class="col-7">@Model.Guarantee</dd>
+                    <dt class="col-5">Booked on</dt><dd class="col-7">@ResFormat.Date(Model.BookedOn)</dd>
+                    @if (Model.Company is not null) { <dt class="col-5">Company / agent</dt><dd class="col-7">@Model.Company</dd> }
+                    <dt class="col-5">Source</dt><dd class="col-7">@(Model.Source ?? "—")</dd>
+                    <dt class="col-5">Channel</dt><dd class="col-7">@(Model.Channel ?? "Direct")</dd>
+                    <dt class="col-5">Segment</dt><dd class="col-7">@(Model.Segment ?? "—")</dd>
+                    <dt class="col-5">Geographic</dt><dd class="col-7">@(Model.GeoSegment ?? "—")</dd>
+                    @if (Model.Eta is { } eta) { <dt class="col-5">ETA</dt><dd class="col-7">@eta.ToString("HH:mm")</dd> }
+                    @if (Model.ExternalReference is not null) { <dt class="col-5">Reference</dt><dd class="col-7">@Model.ExternalReference</dd> }
+                    @if (Model.OverbookReason is not null) { <dt class="col-5 text-danger">Overbooked</dt><dd class="col-7">@Model.OverbookReason</dd> }
+                    @if (Model.RestrictionOverrideReason is not null) { <dt class="col-5 text-warning-emphasis">Restriction override</dt><dd class="col-7">@Model.RestrictionOverrideReason</dd> }
+                </dl>
+                @if (Model.SpecialRequests is not null) { <hr /><div class="small"><span class="fw-semibold">Special requests:</span> @Model.SpecialRequests</div> }
+            </div>
+        </div>
+        @if (Model.Billing is { } b)
+        {
+            <partial name="~/Areas/Billing/Views/Deposits/_ReservationBilling.cshtml" model="b" />
+        }
+        @if (Model.Stay is { } stayPanel) { <partial name="_StayPanel" model="stayPanel" /> }
+        <div class="card mb-3">
+            <div class="card-header">Status history</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var h in Model.History.OrderByDescending(x => x.AtUtc))
+                {
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between"><span class="fw-semibold">@(h.From is null ? "" : $"{h.From} → ")@h.To</span><time data-pms-local-time datetime="@h.AtUtc.ToString("O")">@h.AtUtc.ToString("yyyy-MM-dd HH:mm")</time></div>
+                        <div>@h.Reason</div>
+                        @if (h.By is not null) { <div class="text-body-secondary">by @h.By</div> }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        @foreach (var room in Model.Rooms)
+        {
+            <div class="card mb-3 @(room.IsCancelled ? "opacity-50" : "")">
+                <div class="card-header d-flex justify-content-between">
+                    <span>Room @room.Line: <span class="fw-semibold">@room.RoomType</span> · @room.RatePlan · @room.Adults adult(s)@(room.Children > 0 ? $", {room.Children} child(ren)" : "")@(room.IsCancelled ? " · cancelled" : "")</span>
+                    <span id="@(room.Line == 1 ? "rooms" : $"room-{room.Line}")">@(room.AssignedRoom is null ? "Room not assigned" : $"Room {room.AssignedRoom}")
+                        @if (Model.Desk is { CanAssign: true } d && !room.IsCancelled && d.Lines.FirstOrDefault(l => l.LineNumber == room.Line) is { } dl)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary ms-2" data-pms-modal="@Url.Action("Index", "Assign", new { area = "FrontDesk", reservationId = Model.Id, lineId = dl.LineId })" data-pms-reload-page="true">@(room.AssignedRoom is null ? "Assign room" : "Change room")</button>
+                        }
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="small mb-2">
+                        Guests: @for (var i = 0; i < room.Guests.Count; i++) { var g = room.Guests[i]; <a asp-area="Guests" asp-controller="Guests" asp-action="Details" asp-route-id="@g.Id">@g.Name</a>@(g.Primary ? " (primary)" : "")@(i < room.Guests.Count - 1 ? ", " : "") }
+                    </div>
+                    @if (room.Cancellation is not null) { <div class="small text-body-secondary">Cancellation: @room.Cancellation@(room.NoShow is null ? "" : $"; no-show {room.NoShow}")</div> }
+                    @if (room.Deposit is not null) { <div class="small text-body-secondary">Deposit: @room.Deposit</div> }
+                    <table class="table table-sm mt-2 mb-0">
+                        <thead><tr><th>Night</th><th class="text-end">Price</th><th class="text-end">Taxes</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                        @foreach (var n in room.Nights)
+                        {
+                            <tr>
+                                <td>@ResFormat.Short(n.Date)@if (n.ManualReason is not null) { <span class="badge text-bg-warning ms-1" title="@n.ManualReason">manual</span> }</td>
+                                <td class="text-end">@n.Price</td><td class="text-end">@n.Taxes</td><td class="text-end">@n.Total</td>
+                            </tr>
+                        }
+                        </tbody>
+                        <tfoot><tr><th colspan="3">Room total</th><th class="text-end">@room.Total</th></tr></tfoot>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/reservations/reservations.js" asp-append-version="true"></script>
+}

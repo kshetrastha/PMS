@@ -1,0 +1,65 @@
+@model EditReservationViewModel
+@{
+    ViewData["Title"] = $"Modify {Model.Number}";
+    var addTypes = ResFormat.Pick(Model.RoomTypes, Model.AddRoomTypeId, "Add a room…");
+    var addPlans = ResFormat.Pick(Model.RatePlans, Model.AddRatePlanId, "—");
+}
+<partial name="_ReservationsNav" />
+<h1 class="h3 mb-3"><i class="bi bi-pencil me-2"></i>Modify @Model.Number <span class="fs-6 text-body-secondary">@Model.BookerName</span></h1>
+<form method="post" asp-action="Edit" asp-route-id="@Model.Id" novalidate>
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <input type="hidden" asp-for="Version" /><input type="hidden" asp-for="Number" /><input type="hidden" asp-for="BookerGuestId" /><input type="hidden" asp-for="BookerName" />
+    <input type="hidden" asp-for="CompanyId" /><input type="hidden" asp-for="GeographicalSegmentId" />
+    <div class="card mb-3">
+        <div class="card-header">Stay and rooms</div>
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-3"><label asp-for="Arrival" class="form-label"></label><input asp-for="Arrival" type="date" class="form-control" /></div>
+                <div class="col-md-3"><label asp-for="Departure" class="form-label"></label><input asp-for="Departure" type="date" class="form-control" /></div>
+            </div>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>#</th><th>Room type</th><th>Rate plan</th><th>Adults</th><th>Children</th><th>Remove</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Rooms.Count; i++)
+                {
+                    <tr>
+                        <td>@Model.Rooms[i].Line<input type="hidden" asp-for="Rooms[i].Id" /><input type="hidden" asp-for="Rooms[i].Line" /><input type="hidden" asp-for="Rooms[i].GuestIds" /></td>
+                        <td><select asp-for="Rooms[i].RoomTypeId" asp-items="ResFormat.Pick(Model.RoomTypes, Model.Rooms[i].RoomTypeId, null)" class="form-select form-select-sm"></select></td>
+                        <td><select asp-for="Rooms[i].RatePlanId" asp-items="ResFormat.Pick(Model.RatePlans, Model.Rooms[i].RatePlanId, null)" class="form-select form-select-sm"></select></td>
+                        <td><input asp-for="Rooms[i].Adults" type="number" min="1" max="10" class="form-control form-control-sm" /></td>
+                        <td><input asp-for="Rooms[i].Children" type="number" min="0" max="10" class="form-control form-control-sm" /></td>
+                        <td><input asp-for="Rooms[i].Remove" class="form-check-input" /></td>
+                    </tr>
+                }
+                <tr class="table-light">
+                    <td>+</td>
+                    <td><select asp-for="AddRoomTypeId" asp-items="addTypes" class="form-select form-select-sm"></select></td>
+                    <td><select asp-for="AddRatePlanId" asp-items="addPlans" class="form-select form-select-sm"></select></td>
+                    <td><input asp-for="AddAdults" type="number" min="1" max="10" class="form-control form-control-sm" /></td>
+                    <td colspan="2"></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="small text-body-secondary">Nights that stay the same keep their booked price; new nights and changed rooms are priced at today's rate. Availability and restrictions are checked again.</div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header">Details</div>
+        <div class="card-body row g-3">
+            <div class="col-md-4"><label asp-for="SourceOfBusinessId" class="form-label"></label><select asp-for="SourceOfBusinessId" asp-items="Model.SourceOptions" class="form-select"></select></div>
+            <div class="col-md-4"><label asp-for="BusinessSegmentId" class="form-label"></label><select asp-for="BusinessSegmentId" asp-items="Model.SegmentOptions" class="form-select"></select></div>
+            <div class="col-md-4"><label asp-for="ChannelId" class="form-label"></label><select asp-for="ChannelId" asp-items="Model.ChannelOptions" class="form-select"></select></div>
+            <div class="col-md-4"><label asp-for="Guarantee" class="form-label"></label><select asp-for="Guarantee" asp-items="Model.GuaranteeOptions" class="form-select"></select></div>
+            <div class="col-md-4"><label asp-for="Eta" class="form-label"></label><input asp-for="Eta" type="time" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="ExternalReference" class="form-label"></label><input asp-for="ExternalReference" class="form-control" /></div>
+            <div class="col-12"><label asp-for="SpecialRequests" class="form-label"></label><textarea asp-for="SpecialRequests" class="form-control" rows="2"></textarea></div>
+            <div class="col-md-6"><label asp-for="Reason" class="form-label"></label><input asp-for="Reason" class="form-control" placeholder="Required when dates, rooms or prices change" /></div>
+            @if (Model.CanOverbook) { <div class="col-md-3"><label asp-for="OverbookReason" class="form-label"></label><input asp-for="OverbookReason" class="form-control" /></div> }
+            @if (Model.CanOverride) { <div class="col-md-3"><label asp-for="RestrictionOverrideReason" class="form-label"></label><input asp-for="RestrictionOverrideReason" class="form-control" /></div> }
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Back</a>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+    </div>
+</form>

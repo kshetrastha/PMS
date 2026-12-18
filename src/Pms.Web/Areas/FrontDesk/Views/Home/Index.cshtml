@@ -1,0 +1,104 @@
+@model DeskDashboardViewModel
+@{ ViewData["Title"] = "Front desk"; }
+<partial name="_DeskNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="bi bi-person-badge me-2"></i>Front desk</h1>
+        <div class="text-body-secondary small">Business date @Model.BusinessDate</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.Rights.Assign)
+        {
+            <form method="post" asp-action="AutoAssign" data-pms-confirm="Assign rooms to tomorrow's arrivals now? Same room type only; nothing is upgraded.">
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-magic me-1"></i>Auto-assign tomorrow</button>
+            </form>
+        }
+        @if (Model.Rights.WalkIn) { <a class="btn btn-primary" asp-controller="WalkIn" asp-action="Index"><i class="bi bi-person-plus me-1"></i>Walk-in</a> }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <a class="card h-100 text-decoration-none" asp-controller="Lists" asp-action="Arrivals">
+            <div class="card-body">
+                <div class="text-body-secondary small">Arrivals</div>
+                <div class="fs-3 fw-semibold">@Model.ArrivalsCheckedIn / @Model.ArrivalsExpected</div>
+                <div class="small @(Model.ArrivalsUnassigned > 0 ? "text-danger" : "text-body-secondary")">@Model.ArrivalsUnassigned without a room</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="card h-100 text-decoration-none" asp-controller="Lists" asp-action="InHouse">
+            <div class="card-body">
+                <div class="text-body-secondary small">In house</div>
+                <div class="fs-3 fw-semibold">@Model.InHouse</div>
+                <div class="small @(Model.HighBalances > 0 ? "text-danger" : "text-body-secondary")">@Model.HighBalances over @Model.Threshold</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="card h-100 text-decoration-none" asp-controller="Lists" asp-action="Departures">
+            <div class="card-body">
+                <div class="text-body-secondary small">Departures</div>
+                <div class="fs-3 fw-semibold">@Model.DeparturesCheckedOut / @(Model.DeparturesDue + Model.DeparturesCheckedOut)</div>
+                <div class="small text-body-secondary">@Model.DeparturesDue still to check out</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="card h-100 text-decoration-none" asp-controller="Lists" asp-action="NoShows">
+            <div class="card-body">
+                <div class="text-body-secondary small">No-shows</div>
+                <div class="fs-3 fw-semibold">@Model.NoShowsToday</div>
+                <div class="small text-body-secondary">@Model.NoShowsPending waiting for the cut-off</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span>Rooms not ready</span><span class="badge text-bg-secondary">@Model.RoomsNotReady · @Model.RoomsOutOfOrder out of order</span>
+            </div>
+            <ul class="list-group list-group-flush">
+                @if (Model.NotReady.Count == 0) { <li class="list-group-item text-body-secondary">Every vacant room is ready.</li> }
+                @foreach (var r in Model.NotReady)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><span class="fw-semibold">@r.Number</span> <span class="small text-body-secondary">@r.Type · floor @r.Floor</span>
+                            @if (r.OutOfService) { <span class="badge text-bg-warning ms-1" title="@r.Reason">Out of service</span> }</span>
+                        <span class="d-flex gap-2 align-items-center">
+                            <span class="badge text-bg-danger">@r.Housekeeping</span>
+                            @if (Model.Rights.Housekeeping)
+                            {
+                                <form method="post" asp-action="Housekeeping">
+                                    <input type="hidden" name="roomId" value="@r.Id" /><input type="hidden" name="state" value="Clean" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Mark clean</button>
+                                </form>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">In-house balances over @Model.Threshold</div>
+            <ul class="list-group list-group-flush">
+                @if (Model.HighBalanceRows.Count == 0) { <li class="list-group-item text-body-secondary">No balance over the alert threshold.</li> }
+                @foreach (var r in Model.HighBalanceRows)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><a asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@r.Id" class="fw-semibold">@r.Number</a>
+                            <span class="small text-body-secondary">@r.Guest · room @r.Rooms</span></span>
+                        <span class="fw-semibold">@r.Balance</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/frontdesk/frontdesk.js" asp-append-version="true"></script> }

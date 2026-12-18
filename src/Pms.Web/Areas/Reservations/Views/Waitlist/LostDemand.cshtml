@@ -1,0 +1,20 @@
+@model LostDemandIndexViewModel
+@{ ViewData["Title"] = "Lost demand"; }
+<partial name="_ReservationsNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-graph-down-arrow me-2"></i>Lost demand</h1>
+    @if (Model.CanRecord) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("RecordLostDemand")" data-pms-reload="#lost-list"><i class="bi bi-plus-lg me-1"></i>Record denial or regret</button> }
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="LostDemand" class="row g-2 align-items-end mb-3" data-pms-list-filter="#lost-list" role="search">
+            <div class="col-md-4"><label for="search" class="form-label small text-body-secondary">Search</label><input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Contact or notes" data-pms-search autocomplete="off" /></div>
+            <div class="col-md-3"><label for="kind" class="form-label small text-body-secondary">Kind</label><select id="kind" name="kind" class="form-select" asp-items="Model.KindOptions"></select></div>
+            <div class="col-md-3"><label for="reason" class="form-label small text-body-secondary">Reason</label><select id="reason" name="reason" class="form-select" asp-items="Model.ReasonOptions"></select></div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="lost-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_LostDemandList" model="Model" /></div>
+        <p class="small text-body-secondary mt-2 mb-0">A denial is a request the hotel could not take (sold out, restriction); a regret is a guest who decided not to book (price, dates). Both feed the demand reports.</p>
+    </div>
+</div>

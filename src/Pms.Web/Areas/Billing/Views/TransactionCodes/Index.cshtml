@@ -1,0 +1,36 @@
+@model CodeIndexViewModel
+@{ ViewData["Title"] = "Transaction codes"; }
+<partial name="_BillingNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-upc me-2"></i>Transaction codes</h1>
+    @if (Model.CanSetup) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#codes-list"><i class="bi bi-plus-lg me-1"></i>New code</button> }
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#codes-list" role="search">
+            <div class="col-md-4">
+                <label for="search" class="form-label small text-body-secondary">Search</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="Code or name" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label small text-body-secondary">Category</label>
+                <select id="category" name="category" class="form-select" asp-items="Model.CategoryOptions"></select>
+            </div>
+            <div class="col-md-3">
+                <label for="includeInactive" class="form-label small text-body-secondary">Show</label>
+                <select id="includeInactive" name="includeInactive" class="form-select">
+                    <option value="" selected="@(!Model.IncludeInactive)">Active only</option>
+                    <option value="true" selected="@Model.IncludeInactive">Active and inactive</option>
+                </select>
+            </div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <div class="col-md-2"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+        </form>
+        <div id="codes-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/billing/billing.js" asp-append-version="true"></script> }

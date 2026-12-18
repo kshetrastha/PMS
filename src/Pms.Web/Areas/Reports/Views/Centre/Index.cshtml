@@ -1,0 +1,27 @@
+@model ReportCentreViewModel
+@{ ViewData["Title"] = "Reports"; }
+<partial name="_RptNav" />
+<h1 class="h3 mb-3">Reports</h1>
+@if (Model.Groups.Count == 0)
+{
+    <div class="alert alert-info">No reports are available to you.</div>
+}
+<div class="row g-3">
+    @foreach (var g in Model.Groups)
+    {
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">@g.Group</div>
+                <div class="list-group list-group-flush">
+                    @foreach (var r in g.Reports)
+                    {
+                        <a class="list-group-item list-group-item-action" asp-action="Report" asp-route-name="@r.Name">
+                            <div class="fw-semibold">@r.Title</div>
+                            <div class="small text-body-secondary">@r.Description</div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

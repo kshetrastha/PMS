@@ -1,0 +1,15 @@
+@using Pms.Web.Areas.Admin.Models
+@model PropertyFormViewModel
+<form method="post" asp-area="Admin" asp-controller="Properties" asp-action="Create" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">New property</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <partial name="_PropertyFields" model="Model" />
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create property</button>
+    </div>
+</form>

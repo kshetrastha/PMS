@@ -1,0 +1,14 @@
+@model LoyaltyNoteFormViewModel
+<form method="post" asp-action="AddLoyaltyNote" asp-route-id="@Model.GuestId" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Add loyalty note</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <label asp-for="Text" class="form-label"></label>
+        <textarea asp-for="Text" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="Text" class="text-danger small"></span>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

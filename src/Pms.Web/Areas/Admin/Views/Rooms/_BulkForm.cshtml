@@ -1,0 +1,81 @@
+@using Pms.Web.Areas.Admin.Models
+@model BulkRoomsFormViewModel
+@* Two steps in one modal: the first submit previews (API dry run); the second creates all rooms or none. *@
+<form method="post" asp-area="Admin" asp-controller="Rooms" asp-action="Bulk" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Bulk create rooms</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Confirm" />
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label asp-for="FloorFrom" class="form-label"></label>
+                <input asp-for="FloorFrom" class="form-control" />
+                <span asp-validation-for="FloorFrom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="FloorTo" class="form-label"></label>
+                <input asp-for="FloorTo" class="form-control" />
+                <span asp-validation-for="FloorTo" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="NumberFrom" class="form-label"></label>
+                <input asp-for="NumberFrom" class="form-control" />
+                <span asp-validation-for="NumberFrom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="NumberTo" class="form-label"></label>
+                <input asp-for="NumberTo" class="form-control" />
+                <span asp-validation-for="NumberTo" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Pattern" class="form-label"></label>
+                <input asp-for="Pattern" class="form-control font-monospace" />
+                <div class="form-text">{floor}, and {n}, {nn} or {nnn} for the number. "{floor}{nn}" gives 101, 102…</div>
+                <span asp-validation-for="Pattern" class="text-danger small"></span>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="RoomTypeId" class="form-label"></label>
+                <select asp-for="RoomTypeId" asp-items="Model.RoomTypeOptions" class="form-select">
+                    <option value="">Select…</option>
+                </select>
+                <span asp-validation-for="RoomTypeId" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="AttributeIds" class="form-label"></label>
+                <select asp-for="AttributeIds" asp-items="Model.AttributeOptions" class="form-select" multiple data-pms-select2></select>
+            </div>
+        </div>
+
+        @if (Model.Preview.Count > 0)
+        {
+            <hr />
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Preview: @Model.Preview.Count room@(Model.Preview.Count == 1 ? "" : "s")</strong>
+                @if (Model.ConflictCount > 0)
+                {
+                    <span class="text-danger small"><i class="bi bi-exclamation-triangle"></i> @Model.ConflictCount already exist. Change the range or pattern.</span>
+                }
+            </div>
+            <div class="pms-bulk-preview d-flex flex-wrap gap-1" id="bulk-preview">
+                @foreach (var p in Model.Preview)
+                {
+                    <span class="badge @(p.AlreadyExists ? "text-bg-danger" : "text-bg-light border")" title="@(p.AlreadyExists ? "Already exists" : $"Floor {p.Floor}")">@p.RoomNumber</span>
+                }
+            </div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        @if (Model.Confirm)
+        {
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Create @Model.Preview.Count rooms</button>
+        }
+        else
+        {
+            <button type="submit" class="btn btn-primary"><i class="bi bi-eye me-1"></i>Preview</button>
+        }
+    </div>
+</form>

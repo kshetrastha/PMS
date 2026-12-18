@@ -1,0 +1,143 @@
+@model CheckInPageViewModel
+@{ ViewData["Title"] = $"Check in {Model.Number}"; }
+<partial name="_DeskNav" />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">Check in <a asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@Model.Id">@Model.Number</a></h1>
+        <div class="text-body-secondary small">@Model.Booker@(Model.Company is null ? "" : $" · {Model.Company}") · @Model.Stay · @Model.Status</div>
+    </div>
+</div>
+<form method="post" asp-action="Index" asp-route-id="@Model.Id" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card mb-3">
+                <div class="card-header">Pre-checks</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var c in Model.Checks)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <span><i class="bi @(c.Passed ? "bi-check-circle-fill text-success" : c.Overridable ? "bi-exclamation-triangle-fill text-warning" : "bi-x-circle-fill text-danger") me-2"></i>@c.Title</span>
+                                @if (c.FixUrl is not null)
+                                {
+                                    if (c.Code is "room_not_assigned" or "room_not_ready")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@c.FixUrl" data-pms-reload-page="true">@c.FixLabel</button>
+                                    }
+                                    else { <a class="btn btn-sm btn-outline-primary" href="@c.FixUrl">@c.FixLabel</a> }
+                                }
+                            </div>
+                            @if (c.Message is not null) { <div class="small text-body-secondary mt-1">@c.Message</div> }
+                        </li>
+                    }
+                </ul>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header">Rooms</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var l in Model.Lines)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Room @l.Line · @l.Type · @l.Adults adult(s)@(l.Children > 0 ? $", {l.Children} child(ren)" : "")</span>
+                            <span>
+                                @if (l.Room is null) { <span class="badge text-bg-danger">Not assigned</span> }
+                                else { <span class="fw-semibold">@l.Room</span> <span class="badge @(l.Housekeeping is "Clean" or "Inspected" ? "text-bg-success" : "text-bg-danger")">@l.Housekeeping</span> }
+                                @if (Model.Rights.Assign)
+                                {
+                                    <button type="button" class="btn btn-sm btn-link" data-pms-modal="@Url.Action("Index", "Assign", new { reservationId = Model.Id, lineId = l.LineId })" data-pms-reload-page="true">@(l.Room is null ? "Assign" : "Change")</button>
+                                }
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card mb-3">
+                <div class="card-header">Identity documents</div>
+                <div class="card-body">
+                    <p class="small text-body-secondary">@Model.IdRule Tick the documents you have seen.</p>
+                    @if (Model.Guests.Count == 0) { <p class="text-body-secondary">No guests named on the rooms yet.</p> }
+                    @foreach (var g in Model.Guests)
+                    {
+                        <div class="border rounded p-2 mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-semibold">@g.Name @if (g.Primary) { <span class="badge text-bg-secondary">Primary</span> }</span>
+                                <span class="small">Room @g.Line · @(g.Required ? "document required" : "optional")
+                                    · <a asp-area="Guests" asp-controller="Guests" asp-action="Details" asp-route-id="@g.GuestId" target="_blank" rel="noopener">Add a document or scan</a></span>
+                            </div>
+                            @if (g.Documents.Count == 0) { <div class="small text-danger">No document on file.</div> }
+                            @foreach (var d in g.Documents)
+                            {
+                                var value = $"{g.GuestId}|{d.Id}";
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="Form.Verified" id="doc-@d.Id" value="@value" checked="@Model.Form.Verified.Contains(value)" disabled="@(!d.Counts)" />
+                                    <label class="form-check-label small" for="doc-@d.Id">@d.Label @if (!d.Counts) { <span class="text-danger">(@d.WhyNot)</span> }</label>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header">Guarantee and card hold</div>
+                <div class="card-body">
+                    <p class="small mb-2">Guarantee: @Model.Guarantee · Deposit: @Model.Deposit @if (Model.HasPreAuthorization) { <span class="badge text-bg-success">Card held</span> }</p>
+                    <div class="row g-2">
+                        <div class="col-md-7">
+                            <label asp-for="Form.CardToken" class="form-label"></label>
+                            <input asp-for="Form.CardToken" class="form-control" autocomplete="off" maxlength="128" />
+                            <div class="form-text">The token from the card terminal; empty for no hold. Never type a card number.</div>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="Form.PreAuthAmount" class="form-label"></label>
+                            <input asp-for="Form.PreAuthAmount" class="form-control" type="number" step="0.01" min="0.01" placeholder="@Model.SuggestedHoldValue" />
+                            <div class="form-text">Suggested: @Model.SuggestedHold (stay balance plus incidentals).</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @if (Model.Checks.Any(c => !c.Passed && c.Overridable) && Model.Rights.Assign)
+            {
+                <div class="card mb-3 border-warning">
+                    <div class="card-body">
+                        <div class="form-check mb-2">
+                            <input asp-for="Form.Force" class="form-check-input" />
+                            <label asp-for="Form.Force" class="form-check-label"></label>
+                        </div>
+                        <label asp-for="Form.ForceReason" class="form-label"></label>
+                        <input asp-for="Form.ForceReason" class="form-control" maxlength="500" />
+                    </div>
+                </div>
+            }
+            @if (Model.SuggestedFee is not null)
+            {
+                <div class="card mb-3 border-info">
+                    <div class="card-body">
+                        <div class="fw-semibold mb-2"><i class="bi bi-clock me-1"></i>Early check-in fee: @Model.SuggestedFee</div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label asp-for="Form.Fee" class="form-label"></label>
+                                <input asp-for="Form.Fee" class="form-control" placeholder="@Model.SuggestedFeeValue?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                                <span asp-validation-for="Form.Fee" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-8">
+                                <label asp-for="Form.FeeWaiverReason" class="form-label"></label>
+                                <input asp-for="Form.FeeWaiverReason" class="form-control" maxlength="500" />
+                            </div>
+                        </div>
+                        <div class="form-text">Leave the fee empty to charge the suggestion (code 1040, room taxes). Less, or 0, needs folio.adjust and a reason.</div>
+                    </div>
+                </div>
+            }
+            @if (Model.Rights.CheckIn && Model.Status == ReservationStatus.Confirmed)
+            {
+                <div class="d-flex justify-content-end gap-2">
+                    <a class="btn btn-outline-secondary" asp-controller="Lists" asp-action="Arrivals">Back</a>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Check in</button>
+                </div>
+            }
+        </div>
+    </div>
+</form>

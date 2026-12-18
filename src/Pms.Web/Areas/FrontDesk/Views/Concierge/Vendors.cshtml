@@ -1,0 +1,28 @@
+@model VendorsViewModel
+@{ ViewData["Title"] = "Concierge vendors"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-people me-2"></i>Concierge vendors</h1>
+    <div>
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Requests</a>
+        @if (Model.CanManage) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("CreateVendor")" data-pms-reload-page="true"><i class="bi bi-plus-lg me-1"></i>New vendor</button> }
+    </div>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Name</th><th>Service</th><th>Contact</th><th>Notes</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Vendors.Count == 0) { <tr><td colspan="5" class="text-center text-body-secondary py-5">No vendors yet.</td></tr> }
+            @foreach (var v in Model.Vendors)
+            {
+                <tr class="@(v.IsActive ? "" : "text-body-secondary")">
+                    <td class="fw-semibold">@v.Name @if (!v.IsActive) { <span class="badge text-bg-secondary ms-1">Inactive</span> }</td>
+                    <td>@v.Type</td><td class="small">@(v.Contact ?? "—")</td><td class="small">@(v.Notes ?? "—")</td>
+                    <td class="text-end">@if (Model.CanManage) { <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("EditVendor", new { id = v.Id })" data-pms-reload-page="true">Edit</button> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts { <script src="~/js/pages/frontdesk/frontdesk.js" asp-append-version="true"></script> }

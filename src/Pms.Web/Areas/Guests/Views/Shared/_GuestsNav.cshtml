@@ -1,0 +1,18 @@
+@* Secondary navigation for guest setup screens. *@
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var links = new (string Controller, string Title, string Icon)[]
+    {
+        ("Companies", "Companies and agents", "bi-briefcase"), ("Sources", "Sources of business", "bi-diagram-3"),
+        ("Segments", "Business segments", "bi-pie-chart"), ("Regions", "Geographic segments", "bi-globe2"),
+    };
+}
+<ul class="nav nav-underline small mb-3 flex-nowrap overflow-auto">
+    @foreach (var l in links)
+    {
+        <li class="nav-item">
+            <a class="nav-link text-nowrap @(l.Controller == current ? "active" : "")" asp-area="Guests" asp-controller="@l.Controller" asp-action="Index"
+               aria-current="@(l.Controller == current ? "page" : null)"><i class="bi @l.Icon me-1"></i>@l.Title</a>
+        </li>
+    }
+</ul>

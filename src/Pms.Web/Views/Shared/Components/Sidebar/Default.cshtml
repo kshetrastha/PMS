@@ -1,0 +1,59 @@
+@model SidebarViewModel
+@{
+    bool SamePage(Pms.Web.Navigation.MenuItem item) =>
+        string.Equals(item.Area ?? "", Model.CurrentArea ?? "", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(item.Controller, Model.CurrentController, StringComparison.OrdinalIgnoreCase);
+    // One highlighted link: where several share a controller (New booking, Reservations), the one for this action wins;
+    // otherwise the controller's Index link (its other pages, such as Details, belong to the list).
+    var sameController = Model.Items.Where(SamePage).ToList();
+    var current = sameController.FirstOrDefault(i => string.Equals(i.Action, Model.CurrentAction, StringComparison.OrdinalIgnoreCase))
+                  ?? sameController.FirstOrDefault(i => i.Action == "Index") ?? sameController.FirstOrDefault();
+    bool IsActive(Pms.Web.Navigation.MenuItem item) => ReferenceEquals(item, current);
+
+    // Groups in menu order. A user with many sections sees only the current one open; site.js remembers what they open or close.
+    var groups = Model.Items.GroupBy(i => i.Section).ToList();
+    var sectionCount = groups.Count(g => g.Key is not null);
+}
+<div class="pms-nav" data-pms-nav>
+    @foreach (var group in groups)
+    {
+        if (group.Key is null)
+        {
+            <ul>
+                @foreach (var item in group)
+                {
+                    var active = IsActive(item);
+                    <li>
+                        <a class="pms-nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)"
+                           asp-area="@(item.Area ?? "")" asp-controller="@item.Controller" asp-action="@item.Action">
+                            <i class="bi @item.Icon" aria-hidden="true"></i><span>@item.Title</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            continue;
+        }
+
+        var id = "nav-" + new string(group.Key.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+        var hasActive = group.Any(IsActive);
+        var open = hasActive || sectionCount <= 3;
+        <div class="pms-nav-section">
+            <button type="button" class="pms-nav-heading @(open ? "" : "collapsed")" data-bs-toggle="collapse" data-bs-target="#@id"
+                    aria-expanded="@(open ? "true" : "false")" aria-controls="@id" data-pms-nav-section="@id" data-pms-nav-current="@(hasActive ? "true" : null)">
+                <span>@group.Key</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <ul class="collapse @(open ? "show" : "")" id="@id">
+                @foreach (var item in group)
+                {
+                    var active = IsActive(item);
+                    <li>
+                        <a class="pms-nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)"
+                           asp-area="@(item.Area ?? "")" asp-controller="@item.Controller" asp-action="@item.Action">
+                            <i class="bi @item.Icon" aria-hidden="true"></i><span>@item.Title</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

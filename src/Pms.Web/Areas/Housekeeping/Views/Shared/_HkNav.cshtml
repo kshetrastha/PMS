@@ -1,0 +1,21 @@
+@inject Pms.Web.Auth.WebSession Session
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string c) => controller == c ? "active" : "";
+    var assign = await Session.HasPermissionAsync(Permissions.Housekeeping.Assign);
+    var update = await Session.HasPermissionAsync(Permissions.Housekeeping.Update);
+    var inspect = await Session.HasPermissionAsync(Permissions.Housekeeping.Inspect);
+    var maint = await Session.HasPermissionAsync(Permissions.Housekeeping.MaintenanceRead);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <nav class="nav nav-pills small flex-wrap gap-1" aria-label="Housekeeping">
+        <a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-3x3 me-1"></i>Room status</a>
+        @if (assign) { <a class="nav-link @Active("Tasks")" asp-controller="Tasks" asp-action="Index"><i class="bi bi-kanban me-1"></i>Task board</a> }
+        @if (update) { <a class="nav-link @Active("My")" asp-controller="My" asp-action="Index"><i class="bi bi-phone me-1"></i>My tasks</a> }
+        @if (inspect) { <a class="nav-link @Active("Inspections")" asp-controller="Inspections" asp-action="Index"><i class="bi bi-clipboard-check me-1"></i>Inspections</a> }
+        @if (maint) { <a class="nav-link @Active("Maintenance")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools me-1"></i>Maintenance</a> }
+        <a class="nav-link @Active("RoomCount")" asp-controller="RoomCount" asp-action="Index"><i class="bi bi-123 me-1"></i>Room count</a>
+        <a class="nav-link @Active("Settings")" asp-controller="Settings" asp-action="Index"><i class="bi bi-sliders me-1"></i>Settings</a>
+    </nav>
+    <span data-pms-realtime="@Url.Action("Token", "Realtime", new { area = "" })"><span class="badge text-bg-secondary" data-pms-live-status>Connecting…</span></span>
+</div>

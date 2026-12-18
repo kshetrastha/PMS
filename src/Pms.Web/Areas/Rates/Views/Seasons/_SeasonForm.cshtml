@@ -1,0 +1,47 @@
+@model SeasonFormViewModel
+<form method="post" asp-area="Rates" asp-controller="Seasons" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New season" : $"Edit {Model.Name}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" />
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Priority" class="form-label"></label>
+                <input asp-for="Priority" class="form-control" min="0" max="1000" />
+                <span asp-validation-for="Priority" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Date ranges</label>
+                <span asp-validation-for="Ranges" class="text-danger small d-block"></span>
+                <table class="table table-sm align-middle mb-2" data-pms-rows="Ranges">
+                    <tbody data-pms-rows-body>
+                    @for (var i = 0; i < Model.Ranges.Count; i++)
+                    {
+                        <partial name="_RangeRow" model="(i.ToString(), Model.Ranges[i])" />
+                    }
+                    </tbody>
+                </table>
+                <template data-pms-row-template><partial name="_RangeRow" model='("__i__", new DateRangeRow())' /></template>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-pms-add-row><i class="bi bi-plus-lg me-1"></i>Add dates</button>
+            </div>
+            @if (!Model.IsNew)
+            {
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <partial name="_ModalFooter" />
+</form>

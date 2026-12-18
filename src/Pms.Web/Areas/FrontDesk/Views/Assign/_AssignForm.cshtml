@@ -1,0 +1,55 @@
+@model AssignFormViewModel
+<form method="post" asp-controller="Assign" asp-action="Index" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Assign a room</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="ReservationId" /><input type="hidden" asp-for="LineId" />
+        <p class="small mb-2">@Model.Title @if (Model.Current is not null) { <span class="badge text-bg-info ms-1">now @Model.Current</span> }</p>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <a class="small" href="#" data-pms-modal="@Url.Action("Index", "Assign", new { reservationId = Model.ReservationId, lineId = Model.LineId, includeUpgrades = !Model.IncludeUpgrades })">
+                @(Model.IncludeUpgrades ? "Show this room type only" : "Show other room types (upgrade)")
+            </a>
+            <input type="hidden" asp-for="IncludeUpgrades" />
+        </div>
+        <span asp-validation-for="RoomId" class="text-danger small"></span>
+        <div class="table-responsive" style="max-height: 40vh">
+            <table class="table table-sm table-hover align-middle mb-2">
+                <thead><tr><th></th><th>Room</th><th>Type</th><th>State</th><th>Why</th></tr></thead>
+                <tbody>
+                @if (Model.Rooms.Count == 0) { <tr><td colspan="5" class="text-body-secondary text-center py-3">No free room for these nights.</td></tr> }
+                @foreach (var r in Model.Rooms)
+                {
+                    <tr>
+                        <td><input class="form-check-input" type="radio" name="RoomId" id="room-@r.RoomId" value="@r.RoomId" checked="@(Model.RoomId == r.RoomId)" data-pms-upgrade="@(r.IsUpgrade ? "true" : "false")" /></td>
+                        <td><label for="room-@r.RoomId" class="fw-semibold">@r.Number</label> <span class="small text-body-secondary">floor @r.Floor</span></td>
+                        <td>@r.Type @if (r.IsUpgrade) { <span class="badge text-bg-info">Upgrade</span> }</td>
+                        <td><span class="badge @(r.Ready ? "text-bg-success" : "text-bg-danger")">@r.Housekeeping</span>
+                            @if (r.OutOfService) { <span class="badge text-bg-warning">Out of service</span> }</td>
+                        <td class="small text-body-secondary">@r.Reasons</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="mb-2">
+            <label asp-for="Reason" class="form-label"></label>
+            <input asp-for="Reason" class="form-control" maxlength="500" />
+            <div class="form-text">Needed when the room is of another type. The booked prices stay as they are.</div>
+            <span asp-validation-for="Reason" class="text-danger small"></span>
+        </div>
+        @if (Model.ArrivalToday)
+        {
+            <div class="form-check">
+                <input asp-for="Force" class="form-check-input" />
+                <label asp-for="Force" class="form-check-label"></label>
+            </div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary">Assign</button>
+    </div>
+</form>

@@ -1,0 +1,89 @@
+@using Pms.Contracts.Rooms
+@using Pms.Web.Areas.Admin.Models
+@model RoomsIndexViewModel
+@{
+    ViewData["Title"] = "Rooms";
+    var f = Model.Filter;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-door-closed me-2"></i>Rooms</h1>
+    @if (Model.CanManage)
+    {
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary" data-pms-modal="@Url.Action("Bulk")" data-pms-reload="#rooms-list">
+                <i class="bi bi-grid-3x3 me-1"></i>Bulk create
+            </button>
+            <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("Create")" data-pms-reload="#rooms-list">
+                <i class="bi bi-plus-lg me-1"></i>New room
+            </button>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3" data-pms-list-filter="#rooms-list" role="search">
+            <div class="col-md-2">
+                <label for="search" class="form-label small text-body-secondary">Room number</label>
+                <input id="search" name="search" type="search" value="@Model.List.Search" class="form-control" placeholder="e.g. 10" data-pms-search autocomplete="off" />
+            </div>
+            <div class="col-md-1">
+                <label for="floor" class="form-label small text-body-secondary">Floor</label>
+                <input id="floor" name="floor" type="number" value="@f.Floor" class="form-control" min="-10" max="200" />
+            </div>
+            <div class="col-md-3">
+                <label for="roomTypeId" class="form-label small text-body-secondary">Room type</label>
+                <select id="roomTypeId" name="roomTypeId" class="form-select">
+                    <option value="">All types</option>
+                    @foreach (var t in Model.RoomTypes)
+                    {
+                        <option value="@t.Value" selected="@(t.Value == f.RoomTypeId?.ToString())">@t.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label small text-body-secondary">Status today</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Any status</option>
+                    @foreach (var s in Enum.GetValues<RoomOperationalStatus>())
+                    {
+                        <option value="@s" selected="@(f.Status == s)">@RoomStatusDisplay.Label(s)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="attributeId" class="form-label small text-body-secondary">Attribute</label>
+                <select id="attributeId" name="attributeId" class="form-select">
+                    <option value="">Any</option>
+                    @foreach (var a in Model.Attributes)
+                    {
+                        <option value="@a.Value" selected="@(a.Value == f.AttributeId?.ToString())">@a.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="isActive" class="form-label small text-body-secondary">Active</label>
+                <select id="isActive" name="isActive" class="form-select">
+                    <option value="" selected="@(f.IsActive is null)">All rooms</option>
+                    <option value="true" selected="@(f.IsActive == true)">Active</option>
+                    <option value="false" selected="@(f.IsActive == false)">Inactive</option>
+                </select>
+            </div>
+            <input type="hidden" name="sortBy" value="@Model.List.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.List.SortDir" />
+            <input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+            <noscript><div class="col-12"><button type="submit" class="btn btn-outline-secondary">Filter</button></div></noscript>
+        </form>
+
+        <div class="d-flex flex-wrap gap-3 small text-body-secondary mb-3" aria-label="Legend">
+            <span><span class="pms-dot bg-success"></span> In service</span>
+            <span><span class="pms-dot bg-danger"></span> Out of order (not sellable)</span>
+            <span><span class="pms-dot bg-warning"></span> Out of service (sellable, flagged)</span>
+            <span><span class="pms-dot bg-secondary"></span> Inactive</span>
+        </div>
+
+        <div id="rooms-list" class="pms-list" data-pms-list aria-live="polite">
+            <partial name="_List" model="Model" />
+        </div>
+    </div>
+</div>

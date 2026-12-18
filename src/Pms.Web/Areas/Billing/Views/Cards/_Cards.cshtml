@@ -1,0 +1,27 @@
+@model CardsViewModel
+<div class="card">
+    <div class="card-body small text-body-secondary pb-0">Only the payment gateway's token, the brand, the last 4 digits and the expiry are kept. Card numbers are never stored.</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Card</th><th>Expiry</th><th>Holder</th><th>Use</th><th>Added</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Cards.Count == 0) { <tr><td colspan="6" class="text-center text-body-secondary py-4">No cards on file.</td></tr> }
+            @foreach (var c in Model.Cards)
+            {
+                <tr class="@(c.IsActive ? "" : "text-body-secondary")">
+                    <td class="fw-semibold">@(c.Brand ?? "Card") •••• @(c.Last4 ?? "????")</td>
+                    <td>@(c.ExpMonth is { } m && c.ExpYear is { } y ? $"{m:00}/{y}" : "—") @if (c.Expired) { <span class="badge text-bg-danger ms-1">Expired</span> }</td>
+                    <td>@(c.HolderName ?? "—")</td>
+                    <td>@if (c.IsGuarantee) { <span class="badge text-bg-primary">Guarantee</span> }</td>
+                    <td>@BillFormat.Iso(c.CreatedAtUtc)</td>
+                    <td class="text-end">@if (Model.CanPost && c.IsActive)
+                        {
+                            <form method="post" asp-action="Remove" asp-route-id="@c.Id" asp-route-reservationId="@Model.ReservationId" asp-route-guestId="@Model.GuestId" class="d-inline"
+                                  data-pms-confirm="Remove this card? Its token is no longer used."><button type="submit" class="btn btn-sm btn-outline-danger">Remove</button></form>
+                        }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,46 @@
+@using Pms.Web.Areas.Admin.Models
+@model AuditLogsIndexViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+}
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0" id="audit-table">
+        <thead>
+        <tr>
+            <th pms-sort="timestamp" pms-default="true" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">When</th>
+            <th pms-sort="entity" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Record</th>
+            <th pms-sort="action" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Action</th>
+            <th>By</th>
+            <th>Correlation id</th>
+            <th><span class="visually-hidden">Details</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr>
+                <td colspan="6" class="text-center text-body-secondary py-5">
+                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>No audit entries match these filters.
+                </td>
+            </tr>
+        }
+        @foreach (var a in list.Items)
+        {
+            <tr>
+                <td class="text-nowrap"><time datetime="@a.TimestampUtc.ToString("O")" data-pms-local-time>@a.TimestampUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</time></td>
+                <td>@a.Entity <span class="small text-body-secondary text-break">@a.EntityId</span></td>
+                <td><span class="badge @a.BadgeClass">@a.Action</span></td>
+                <td>@a.Actor @if (a.ActorType != "User") { <span class="small text-body-secondary">(@a.ActorType)</span> }</td>
+                <td class="small text-body-secondary text-break">@(a.CorrelationId ?? "—")</td>
+                <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-pms-modal="@Url.Action("Details", new { id = a.Id })">
+                        <i class="bi bi-eye"></i> Details
+                    </button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

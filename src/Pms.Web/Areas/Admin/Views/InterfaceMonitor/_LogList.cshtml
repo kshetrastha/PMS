@@ -1,0 +1,32 @@
+@using Pms.Web.Areas.Admin.Models
+@model LogsIndexViewModel
+@{ var list = Model.List; var route = list.RouteValues(page: 1); }
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+        <thead><tr>
+            <th pms-sort="created" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">When</th>
+            <th>Interface</th><th>Direction</th>
+            <th pms-sort="operation" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Operation</th>
+            <th>Status</th>
+            <th pms-sort="duration" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Time</th>
+            <th>Error</th><th></th>
+        </tr></thead>
+        <tbody>
+        @if (list.Items.Count == 0) { <tr><td colspan="8" class="text-center text-body-secondary py-5">No calls match these filters.</td></tr> }
+        @foreach (var l in list.Items)
+        {
+            <tr>
+                <td class="text-nowrap">@IntFormat.When(l.CreatedAtUtc)</td>
+                <td>@IntFormat.Kind(l.Kind)</td>
+                <td>@l.Direction</td>
+                <td><code>@l.Operation</code></td>
+                <td><span class="badge @(l.Success ? "text-bg-success" : "text-bg-danger")">@(l.StatusCode?.ToString() ?? (l.Success ? "OK" : "Error"))</span></td>
+                <td>@l.DurationMs ms</td>
+                <td class="text-truncate" style="max-width: 18rem" title="@l.Error">@(l.Error ?? "—")</td>
+                <td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Log", new { id = l.Id })">Details</button></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

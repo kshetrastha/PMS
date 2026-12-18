@@ -1,0 +1,31 @@
+@model GroupFormViewModel
+<form method="post" asp-controller="Groups" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.IsNew ? "New group" : $"Edit {Model.Code}")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Version" /><input type="hidden" asp-for="CompanyId" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control text-uppercase" autocomplete="off" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Arrival" class="form-label"></label><input asp-for="Arrival" type="date" class="form-control" /><span asp-validation-for="Arrival" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Departure" class="form-label"></label><input asp-for="Departure" type="date" class="form-control" /><span asp-validation-for="Departure" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="CutOffDate" class="form-label"></label><input asp-for="CutOffDate" type="date" class="form-control" /><div class="form-text">Empty: 21 days before arrival.</div><span asp-validation-for="CutOffDate" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="RatePlanId" class="form-label"></label><select asp-for="RatePlanId" asp-items="Model.RatePlanOptions" class="form-select"></select><span asp-validation-for="RatePlanId" class="text-danger small"></span></div>
+            <div class="col-md-6">
+                <label asp-for="OrganiserGuestId" class="form-label"></label>
+                <select asp-for="OrganiserGuestId" class="form-select" data-pms-select2 data-pms-select2-url="@Url.Action("GuestLookup", "Reservations")" data-pms-select2-min="2">
+                    <option value="">—</option>
+                    @if (Model.OrganiserGuestId is { } o) { <option value="@o" selected>@Model.OrganiserName</option> }
+                </select>
+            </div>
+            <div class="col-md-6"><label asp-for="SourceOfBusinessId" class="form-label"></label><select asp-for="SourceOfBusinessId" asp-items="Model.SourceOptions" class="form-select"></select></div>
+            <div class="col-md-6"><label asp-for="BusinessSegmentId" class="form-label"></label><select asp-for="BusinessSegmentId" asp-items="Model.SegmentOptions" class="form-select"></select></div>
+            <div class="col-12"><div class="form-check form-switch"><input asp-for="MasterBilling" class="form-check-input" /><label asp-for="MasterBilling" class="form-check-label"></label></div></div>
+            <div class="col-12"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div>
+        </div>
+    </div>
+    <partial name="_ModalFooter" model="(string?)null" />
+</form>

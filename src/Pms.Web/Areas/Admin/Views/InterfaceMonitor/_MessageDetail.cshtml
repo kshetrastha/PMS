@@ -1,0 +1,15 @@
+@using Pms.Web.Areas.Admin.Models
+@model MessageDetailViewModel
+<div class="modal-header"><h2 class="modal-title fs-5">@Model.Title <span class="badge @Model.StatusCss ms-1">@Model.Status</span></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body">
+    <dl class="row small mb-3">@foreach (var (label, value) in Model.Facts) { <dt class="col-sm-4">@label</dt><dd class="col-sm-8 text-break">@value</dd> }</dl>
+    <h3 class="h6">Payload (redacted)</h3>
+    <pre class="bg-body-tertiary p-2 small text-wrap text-break" style="max-height: 16rem">@Model.Payload</pre>
+    @if (Model.Result is not null) { <h3 class="h6">Result</h3><pre class="bg-body-tertiary p-2 small text-wrap text-break" style="max-height: 10rem">@Model.Result</pre> }
+    @if (Model.Calls.Count > 0)
+    {
+        <h3 class="h6">Calls</h3>
+        <ul class="small mb-0">@foreach (var c in Model.Calls) { <li>@IntFormat.When(c.CreatedAtUtc) · attempt @c.Attempt · @(c.StatusCode?.ToString() ?? "—") · @c.DurationMs ms @if (c.Error is not null) { <span class="text-danger">· @c.Error</span> }</li> }</ul>
+    }
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>

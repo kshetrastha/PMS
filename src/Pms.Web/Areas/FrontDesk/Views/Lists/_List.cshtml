@@ -1,0 +1,50 @@
+@model DeskListViewModel
+@{
+    var list = Model.List;
+    var route = list.RouteValues(page: 1);
+    var noShows = Model.Kind == FrontDeskListKind.NoShows;
+}
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th pms-sort="number" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Confirmation</th>
+            <th pms-sort="guest" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Guest</th>
+            <th pms-sort="arrival" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">Stay</th>
+            <th>Rooms</th>
+            <th pms-sort="eta" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">ETA</th>
+            <th>Status</th>
+            <th class="text-end" pms-sort="balance" pms-sort-by="@list.SortBy" pms-sort-dir="@list.SortDir" pms-route="route">@(noShows ? "Penalty" : "Balance")</th>
+            <th class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        @if (list.Items.Count == 0)
+        {
+            <tr><td colspan="8" class="text-center text-body-secondary py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>Nothing here for this date and these filters.</td></tr>
+        }
+        @foreach (var r in list.Items)
+        {
+            <tr>
+                <td class="text-nowrap fw-semibold">@r.Number</td>
+                <td>
+                    @r.Guest
+                    @if (r.Vip > 0) { <span class="badge text-bg-warning ms-1">VIP @r.Vip</span> }
+                    @if (r.Company is not null || r.Group is not null) { <div class="small text-body-secondary">@(r.Company ?? r.Group)</div> }
+                </td>
+                <td class="small text-nowrap">@r.Stay <span class="text-body-secondary">(@r.Nights n)</span></td>
+                <td class="small">
+                    @r.RoomTypes
+                    @if (r.Rooms is not null) { <div class="fw-semibold">@r.Rooms</div> }
+                    @if (!r.AllAssigned && r.Status == ReservationStatus.Confirmed) { <span class="badge text-bg-danger">Unassigned</span> }
+                </td>
+                <td class="small">@r.Eta</td>
+                <td><span class="badge text-bg-secondary">@r.Status</span> <span class="small text-body-secondary">@r.Guarantee</span></td>
+                <td class="text-end text-nowrap @(r.HasBalance ? "fw-semibold" : "text-body-secondary")">@(noShows ? r.Penalty ?? "–" : r.Balance)</td>
+                <td class="text-end"><partial name="_RowActions" model="(r, Model.Rights, Model.Kind)" /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="PagerViewModel.From(list)" />

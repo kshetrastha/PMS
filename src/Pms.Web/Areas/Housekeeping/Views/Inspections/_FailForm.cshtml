@@ -1,0 +1,19 @@
+@model FailInspectionViewModel
+<form method="post" asp-controller="Inspections" asp-action="Fail" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Room @Model.Room fails inspection</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="RoomId" /><input type="hidden" asp-for="TaskId" /><input type="hidden" asp-for="Room" />
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="3" maxlength="1000"></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+        <div class="form-text">The room goes back to dirty and a high-priority reclean is given to the same attendant.</div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-danger">Fail inspection</button>
+    </div>
+</form>

@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pms-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/Pms.Api"],
+      "port": 7201,
+      "url": "https://localhost:7201"
+    },
+    {
+      "name": "pms-web",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/Pms.Web"],
+      "port": 7101,
+      "url": "https://localhost:7101"
+    }
+  ]
+}

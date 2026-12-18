@@ -1,0 +1,19 @@
+@model VendorFormViewModel
+<form method="post" asp-action="SaveVendor" data-pms-modal-form novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5">@(Model.Id is null ? "New vendor" : $"Edit {Model.Name}")</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Version" />
+        <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" maxlength="128" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+        <div class="row g-2 mb-3">
+            <div class="col-6"><label asp-for="Type" class="form-label"></label><select asp-for="Type" class="form-select" asp-items="Model.TypeOptions"></select></div>
+            <div class="col-6"><label asp-for="Contact" class="form-label"></label><input asp-for="Contact" class="form-control" maxlength="256" /></div>
+        </div>
+        <div class="mb-3"><label asp-for="TransactionCodeId" class="form-label"></label><select asp-for="TransactionCodeId" class="form-select" asp-items="Model.CodeOptions"><option value="">None (no folio charges)</option></select>
+            <span asp-validation-for="TransactionCodeId" class="text-danger small"></span>
+            <div class="form-text">The code a completed request is charged with when "charge to the room folio" is ticked.</div></div>
+        <div class="mb-3"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" class="form-control" rows="2" maxlength="1000"></textarea></div>
+        <div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Save</button></div>
+</form>

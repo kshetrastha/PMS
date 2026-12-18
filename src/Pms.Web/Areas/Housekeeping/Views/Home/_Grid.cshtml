@@ -1,0 +1,64 @@
+@model BoardViewModel
+@{ var returnUrl = Context.Request.Path + Context.Request.QueryString; }
+<div class="d-flex flex-wrap gap-2 mb-3 small" aria-label="Legend">
+    @foreach (var l in Model.Legend)
+    {
+        <span class="badge @l.Class" title="@l.Label">@l.Code <span class="fw-normal">@l.Label</span> · @l.Count</span>
+    }
+    @if (Model.InspectionRequired) { <span class="text-body-secondary ms-2"><i class="bi bi-info-circle me-1"></i>Rooms are sold once inspected.</span> }
+</div>
+@if (Model.Floors.Count == 0)
+{
+    <div class="text-center text-body-secondary py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No rooms match these filters.</div>
+}
+@foreach (var floor in Model.Floors)
+{
+    <h2 class="h6 text-body-secondary mt-3">Floor @floor.Floor</h2>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach (var r in floor.Rooms)
+        {
+            <div class="dropdown">
+                <button type="button" class="btn p-0 border-0 text-start" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Room @r.Number: @r.Label">
+                    <div class="card pms-room-cell @r.CodeClass" style="width:7.5rem" title="@r.Label">
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <span class="fw-bold fs-5">@r.Number</span>
+                                <span class="badge text-bg-light">@r.Code</span>
+                            </div>
+                            <div class="small">@r.Type</div>
+                            <div class="small text-truncate">@(r.Guest ?? r.Reason ?? " ")</div>
+                            <div class="small">
+                                @if (r.DueOut) { <i class="bi bi-box-arrow-right" title="Due out"></i> }
+                                @if (r.Arriving) { <i class="bi bi-box-arrow-in-right" title="Arriving"></i> }
+                                @if (r.Dnd) { <i class="bi bi-sign-stop" title="Do not disturb"></i> }
+                                @if (r.Ticket) { <i class="bi bi-tools" title="Open maintenance ticket"></i> }
+                                @if (r.Ready) { <i class="bi bi-check-circle" title="Ready to sell"></i> }
+                            </div>
+                        </div>
+                    </div>
+                </button>
+                <ul class="dropdown-menu">
+                    <li><h3 class="dropdown-header">Room @r.Number · @r.Label</h3></li>
+                    @if (Model.Rights.SetState)
+                    {
+                        foreach (var s in new[] { HousekeepingState.Dirty, HousekeepingState.Clean, HousekeepingState.Inspected })
+                        {
+                            if (s == r.State) { continue; }
+                            <li>
+                                <form method="post" asp-action="SetState">
+                                    <input type="hidden" name="roomId" value="@r.Id" /><input type="hidden" name="state" value="@s" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="dropdown-item">Mark @HkFormat.Housekeeping(s).ToLowerInvariant()</button>
+                                </form>
+                            </li>
+                        }
+                    }
+                    <li><button type="button" class="dropdown-item" data-pms-modal="@Url.Action("History", new { roomId = r.Id, room = r.Number })">Status history</button></li>
+                    @if (Model.Rights.MaintenanceCreate)
+                    {
+                        <li><button type="button" class="dropdown-item" data-pms-modal="@Url.Action("Create", "Maintenance", new { roomId = r.Id })">Report a problem</button></li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+}

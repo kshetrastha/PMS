@@ -1,0 +1,135 @@
+@using Pms.Web.Areas.Admin.Models
+@model PropertyFormViewModel
+@* Shared by the settings page and the "New property" modal. Times are property-local (doc 3(b)). *@
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+<input type="hidden" asp-for="Version" />
+
+<h2 class="h6 text-uppercase text-body-secondary mb-3">General</h2>
+<div class="row g-3 mb-4">
+    @if (Model.IsNew)
+    {
+        <div class="col-md-3">
+            <label asp-for="Code" class="form-label"></label>
+            <input asp-for="Code" class="form-control text-uppercase" autocomplete="off" />
+            <span asp-validation-for="Code" class="text-danger small"></span>
+        </div>
+    }
+    <div class="@(Model.IsNew ? "col-md-4" : "col-md-6")">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="@(Model.IsNew ? "col-md-5" : "col-md-6")">
+        <label asp-for="LegalName" class="form-label"></label>
+        <input asp-for="LegalName" class="form-control" />
+        <span asp-validation-for="LegalName" class="text-danger small"></span>
+    </div>
+</div>
+
+<h2 class="h6 text-uppercase text-body-secondary mb-3">Time zone, currency and cut-offs</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <label asp-for="TimeZoneId" class="form-label"></label>
+        <input asp-for="TimeZoneId" class="form-control" list="pms-time-zones" autocomplete="off" />
+        <datalist id="pms-time-zones">
+            @foreach (var tz in PropertyFormViewModel.TimeZoneSuggestions)
+            {
+                <option value="@tz"></option>
+            }
+        </datalist>
+        <span asp-validation-for="TimeZoneId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-2">
+        <label asp-for="CurrencyCode" class="form-label"></label>
+        <input asp-for="CurrencyCode" class="form-control text-uppercase" maxlength="3" readonly="@Model.CurrencyLocked" />
+        @if (Model.CurrencyLocked)
+        {
+            <div class="form-text">Locked: room types already have rates in this currency.</div>
+        }
+        <span asp-validation-for="CurrencyCode" class="text-danger small"></span>
+    </div>
+    <div class="col-md-2">
+        <label asp-for="CheckInTime" class="form-label"></label>
+        <input asp-for="CheckInTime" type="time" class="form-control" />
+        <span asp-validation-for="CheckInTime" class="text-danger small"></span>
+    </div>
+    <div class="col-md-2">
+        <label asp-for="CheckOutTime" class="form-label"></label>
+        <input asp-for="CheckOutTime" type="time" class="form-control" />
+        <span asp-validation-for="CheckOutTime" class="text-danger small"></span>
+    </div>
+    <div class="col-md-2">
+        <label asp-for="NightAuditCutoffTime" class="form-label"></label>
+        <input asp-for="NightAuditCutoffTime" type="time" class="form-control" />
+        <span asp-validation-for="NightAuditCutoffTime" class="text-danger small"></span>
+    </div>
+    <div class="col-12 form-text mt-1">Times are local to the property's time zone. The night audit (Phase 8) may roll the business date after the cut-off.</div>
+</div>
+
+<h2 class="h6 text-uppercase text-body-secondary mb-3">Address and contact</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label asp-for="AddressLine1" class="form-label"></label>
+        <input asp-for="AddressLine1" class="form-control" />
+        <span asp-validation-for="AddressLine1" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AddressLine2" class="form-label"></label>
+        <input asp-for="AddressLine2" class="form-control" />
+        <span asp-validation-for="AddressLine2" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="City" class="form-label"></label>
+        <input asp-for="City" class="form-control" />
+        <span asp-validation-for="City" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="State" class="form-label"></label>
+        <input asp-for="State" class="form-control" />
+        <span asp-validation-for="State" class="text-danger small"></span>
+    </div>
+    <div class="col-md-2">
+        <label asp-for="Postcode" class="form-label"></label>
+        <input asp-for="Postcode" class="form-control" />
+        <span asp-validation-for="Postcode" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="CountryCode" class="form-label"></label>
+        <input asp-for="CountryCode" class="form-control text-uppercase" maxlength="2" />
+        <span asp-validation-for="CountryCode" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Phone" class="form-label"></label>
+        <input asp-for="Phone" class="form-control" />
+        <span asp-validation-for="Phone" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Website" class="form-label"></label>
+        <input asp-for="Website" class="form-control" placeholder="https://" />
+        <span asp-validation-for="Website" class="text-danger small"></span>
+    </div>
+</div>
+
+<h2 class="h6 text-uppercase text-body-secondary mb-3">Tax registration</h2>
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="SstRegistrationNo" class="form-label"></label>
+        <input asp-for="SstRegistrationNo" class="form-control" />
+        <span asp-validation-for="SstRegistrationNo" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="TourismTaxRegistrationNo" class="form-label"></label>
+        <input asp-for="TourismTaxRegistrationNo" class="form-control" />
+        <span asp-validation-for="TourismTaxRegistrationNo" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="CompanyRegistrationNo" class="form-label"></label>
+        <input asp-for="CompanyRegistrationNo" class="form-control" />
+        <span asp-validation-for="CompanyRegistrationNo" class="text-danger small"></span>
+    </div>
+</div>

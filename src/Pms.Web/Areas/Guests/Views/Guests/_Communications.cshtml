@@ -1,0 +1,31 @@
+@model CommunicationsListViewModel
+@{ var list = Model.List; }
+@if (list.Items.Count == 0) { <p class="text-body-secondary text-center py-4">No communication logged.</p> }
+<ul class="list-group mb-2">
+    @foreach (var c in list.Items)
+    {
+        var icon = c.Channel switch
+        {
+            CommunicationChannel.Email => "bi-envelope", CommunicationChannel.Sms => "bi-chat-dots", CommunicationChannel.Phone => "bi-telephone",
+            CommunicationChannel.WhatsApp => "bi-whatsapp", _ => "bi-person",
+        };
+        <li class="list-group-item">
+            <div class="d-flex justify-content-between">
+                <span class="fw-semibold"><i class="bi @icon me-1" aria-hidden="true"></i>@c.Subject</span>
+                <span class="small text-body-secondary text-nowrap">@c.When</span>
+            </div>
+            <div class="small text-body-secondary">@c.ChannelLabel · @(c.Direction == CommunicationDirection.Inbound ? "from guest" : "to guest")@(c.LoggedBy is null ? "" : $" · logged by {c.LoggedBy}")</div>
+            @if (!string.IsNullOrWhiteSpace(c.Body)) { <div class="mt-1" style="white-space: pre-line">@c.Body</div> }
+        </li>
+    }
+</ul>
+@if (list.TotalPages > 1)
+{
+    <nav class="d-flex justify-content-between align-items-center small" aria-label="Communication pages">
+        <span class="text-body-secondary">@list.FirstItem–@list.LastItem of @list.TotalCount</span>
+        <span>
+            @if (list.HasPrevious) { <a class="btn btn-sm btn-outline-secondary" data-pms-comm-link href="@Url.Action("Communications", new { id = Model.GuestId, page = list.Page - 1, pageSize = list.PageSize })">Newer</a> }
+            @if (list.HasNext) { <a class="btn btn-sm btn-outline-secondary" data-pms-comm-link href="@Url.Action("Communications", new { id = Model.GuestId, page = list.Page + 1, pageSize = list.PageSize })">Older</a> }
+        </span>
+    </nav>
+}

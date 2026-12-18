@@ -1,0 +1,33 @@
+@model InspectionQueueViewModel
+@if (Model.Rows.Count == 0)
+{
+    <div class="text-center text-body-secondary py-5"><i class="bi bi-clipboard-check fs-2 d-block mb-2"></i>No clean rooms are waiting for inspection.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Room</th><th>Status</th><th>Cleaned</th><th>By</th><th>Finished</th><th></th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td class="fw-semibold">@r.Room <span class="small text-body-secondary">@r.Type · floor @r.Floor</span></td>
+                    <td><span class="badge @r.CodeClass">@r.Code</span></td>
+                    <td class="small">@r.TaskType</td>
+                    <td class="small">@(r.CleanedBy ?? "–")</td>
+                    <td class="small">@if (r.FinishedIso is not null) { <time data-pms-local-time datetime="@r.FinishedIso">@r.FinishedIso</time> }</td>
+                    <td>@if (r.Vip) { <span class="badge text-bg-warning">VIP arrival</span> } else if (r.Arrival) { <span class="badge text-bg-info">Arrival</span> }</td>
+                    <td class="text-end text-nowrap">
+                        <form method="post" asp-action="Pass" class="d-inline">
+                            <input type="hidden" name="roomId" value="@r.RoomId" /><input type="hidden" name="taskId" value="@r.TaskId" /><input type="hidden" name="room" value="@r.Room" />
+                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i>Pass</button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-pms-modal="@Url.Action("Fail", new { roomId = r.RoomId, taskId = r.TaskId, room = r.Room })" data-pms-reload="#inspection-queue">Fail</button>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

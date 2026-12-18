@@ -1,0 +1,21 @@
+@model ShiftListViewModel
+@{ ViewData["Title"] = "Shifts"; }
+<partial name="_RptNav" />
+<h1 class="h3 mb-3">Shifts</h1>
+<div class="card"><div class="card-body">
+    <form method="get" class="row g-2 align-items-end mb-3" data-pms-list-filter="#shift-list">
+        <div class="col-6 col-md-3">
+            <label for="status" class="form-label small text-body-secondary">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Any</option>
+                @foreach (var st in Enum.GetValues<ShiftStatus>()) { <option value="@st" selected="@(Model.Status == st)">@RptFormat.Shift(st)</option> }
+            </select>
+        </div>
+        <input type="hidden" name="sortBy" value="@Model.List.SortBy" /><input type="hidden" name="sortDir" value="@Model.List.SortDir" /><input type="hidden" name="pageSize" value="@Model.List.PageSize" />
+        <div class="col-md-1"><noscript><button type="submit" class="btn btn-outline-secondary w-100">Filter</button></noscript></div>
+    </form>
+    <div id="shift-list" class="pms-list" data-pms-list aria-live="polite"><partial name="_ShiftList" model="Model" /></div>
+</div></div>
+@section Scripts {
+    <script src="~/js/pages/reports/reports.js" asp-append-version="true"></script>
+}

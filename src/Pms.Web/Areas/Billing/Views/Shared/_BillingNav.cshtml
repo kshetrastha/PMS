@@ -1,0 +1,12 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string c) => controller == c ? "active" : "";
+}
+<nav class="nav nav-pills small mb-3 flex-wrap gap-1" aria-label="Billing">
+    <a class="nav-link @Active("Folios")" asp-controller="Folios" asp-action="Index"><i class="bi bi-journal-text me-1"></i>Folios</a>
+    <a class="nav-link @Active("Invoices")" asp-controller="Invoices" asp-action="Index"><i class="bi bi-receipt me-1"></i>Invoices</a>
+    <a class="nav-link @Active("RoomCharges")" asp-controller="RoomCharges" asp-action="Index"><i class="bi bi-moon-stars me-1"></i>Room charges</a>
+    <a class="nav-link @Active("TransactionCodes")" asp-controller="TransactionCodes" asp-action="Index"><i class="bi bi-upc me-1"></i>Transaction codes</a>
+    <a class="nav-link @Active("Outlets")" asp-controller="Outlets" asp-action="Index"><i class="bi bi-shop me-1"></i>POS outlets</a>
+    <a class="nav-link @Active("AccountingExports")" asp-controller="AccountingExports" asp-action="Index"><i class="bi bi-journal-arrow-up me-1"></i>Accounting export</a>
+</nav>
