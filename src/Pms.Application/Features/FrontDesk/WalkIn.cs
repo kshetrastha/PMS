@@ -38,6 +38,24 @@ internal sealed class WalkInCommandValidator : AbstractValidator<WalkInCommand>
             .WithMessage("Pick an existing guest or enter a new one.").OverridePropertyName(nameof(WalkInRequest.GuestId));
         RuleFor(x => x.Data.NewGuest!.FirstName).NotEmpty().MaximumLength(100).When(x => x.Data.NewGuest is not null).OverridePropertyName("NewGuest.FirstName");
         RuleFor(x => x.Data.NewGuest!.LastName).NotEmpty().MaximumLength(100).When(x => x.Data.NewGuest is not null).OverridePropertyName("NewGuest.LastName");
+        RuleFor(x => x.Data.Companions)
+            .Must((cmd, c) => c.Count <= cmd.Data.Adults + cmd.Data.Children - 1)
+            .WithMessage("There are more other guests than the adults and children of the stay.")
+            .Must(c => c.Count < Domain.Reservations.ReservationRoom.MaxGuestsPerRoom)
+            .WithMessage($"A room holds at most {Domain.Reservations.ReservationRoom.MaxGuestsPerRoom} guests.")
+            .Must((cmd, c) => c.Where(g => g.GuestId is not null).Select(g => g.GuestId).Append(cmd.Data.GuestId).Where(id => id is not null)
+                .GroupBy(id => id).All(g => g.Count() == 1))
+            .WithMessage("The same guest is listed twice.")
+            .OverridePropertyName(nameof(WalkInRequest.Companions));
+        RuleForEach(x => x.Data.Companions).ChildRules(c =>
+        {
+            c.RuleFor(x => x.FirstName).NotEmpty().WithMessage("Enter the first name, or pick an existing guest.").MaximumLength(100).When(x => x.GuestId is null);
+            c.RuleFor(x => x.LastName).NotEmpty().WithMessage("Enter the last name, or pick an existing guest.").MaximumLength(100).When(x => x.GuestId is null);
+            c.RuleFor(x => x.NationalityCode).Length(2).When(x => !string.IsNullOrWhiteSpace(x.NationalityCode));
+            c.RuleFor(x => x.Document!.Type).IsInEnum().When(x => x.Document is not null);
+            c.RuleFor(x => x.Document!.IssuingCountryCode).NotEmpty().Length(2).When(x => x.Document is not null);
+            c.RuleFor(x => x.Document!.Number).NotEmpty().MaximumLength(50).When(x => x.Document is not null);
+        }).OverridePropertyName(nameof(WalkInRequest.Companions));
         RuleFor(x => x.Data.Documents).Must(d => d.Count <= 10).OverridePropertyName(nameof(WalkInRequest.Documents));
         RuleForEach(x => x.Data.Documents).ChildRules(d =>
         {
@@ -87,13 +105,29 @@ internal sealed class WalkInCommandHandler(
                 }), ct)).Id;
                 if (!await db.Guests.AnyAsync(g => g.Id == guestId && g.IsActive, ct)) throw new NotFoundException("Guest", guestId);
 
+                // The other guests in the room, in the order given (adults first, so the ID rule asks the right people).
+                var companionIds = new List<Guid>();
+                foreach (var c in d.Companions)
+                {
+                    var id = c.GuestId ?? (await sender.Send(new SaveGuestCommand(null, new GuestRequest
+                    {
+                        FirstName = c.FirstName!.Trim(), LastName = c.LastName!.Trim(), NoContactDetails = true,
+                        NationalityCode = string.IsNullOrWhiteSpace(c.NationalityCode) ? null : c.NationalityCode.Trim().ToUpperInvariant(),
+                    }), ct)).Id;
+                    if (c.GuestId is { } existing && !await db.Guests.AnyAsync(g => g.Id == existing && g.IsActive, ct))
+                        throw new NotFoundException("Guest", existing);
+                    if (id == guestId || companionIds.Contains(id))
+                        throw new ValidationException([new FluentValidation.Results.ValidationFailure(nameof(WalkInRequest.Companions), "The same guest is listed twice.")]);
+                    companionIds.Add(id);
+                }
+
                 // 2. Booking for tonight.
                 var source = await db.SourcesOfBusiness.Where(s => s.IsActive && (s.Code == "WALKIN" || s.Code == "WALK-IN" || s.Name == "Walk-in"))
                     .Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct);
                 var res = await creator.CreateAsync(propertyId, await numbers.NextAsync(propertyId, ct), new CreateReservationRequest
                 {
                     BookerGuestId = guestId, Arrival = businessDate, Departure = businessDate.AddDays(d.Nights),
-                    Rooms = [new ReservationRoomRequest(null, d.RoomTypeId, d.RatePlanId, d.Adults, d.Children, [guestId])],
+                    Rooms = [new ReservationRoomRequest(null, d.RoomTypeId, d.RatePlanId, d.Adults, d.Children, [guestId, .. companionIds])],
                     SourceOfBusinessId = source, Status = ReservationStatus.Confirmed, ExpectedTotal = d.ExpectedTotal,
                     Guarantee = d.PreAuthorize ? GuaranteeType.CardOnFile : d.PaymentMethod is not null ? GuaranteeType.Deposit : GuaranteeType.None,
                     SpecialRequests = "Walk-in",
@@ -107,6 +141,15 @@ internal sealed class WalkInCommandHandler(
                         Type = doc.Type, IssuingCountryCode = doc.IssuingCountryCode.Trim().ToUpperInvariant(), Number = doc.Number.Trim(),
                         ExpiryDate = doc.ExpiryDate,
                     }, null), ct);
+                foreach (var (c, id) in d.Companions.Zip(companionIds))
+                {
+                    if (c.Document is not { } doc) continue;
+                    await sender.Send(new SaveIdentityDocumentCommand(id, null, new IdentityDocumentRequest
+                    {
+                        Type = doc.Type, IssuingCountryCode = doc.IssuingCountryCode.Trim().ToUpperInvariant(), Number = doc.Number.Trim(),
+                        ExpiryDate = doc.ExpiryDate,
+                    }, null), ct);
+                }
 
                 // 4. Room.
                 var line = res.ActiveRooms.Single();

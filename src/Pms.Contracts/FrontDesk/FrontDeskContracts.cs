@@ -94,7 +94,13 @@ public sealed record CheckOutWindowDto(Guid FolioId, string FolioNumber, int Win
 public sealed record CheckOutSummary(Guid ReservationId, string ConfirmationNumber, ReservationStatus Status, string Guest, string? RoomNumbers,
     DateOnly Arrival, DateOnly Departure, DateOnly BusinessDate, bool EarlyDeparture, string CurrencyCode, decimal TotalBalance,
     IReadOnlyList<CheckOutWindowDto> Windows, bool CanExpress, string? ExpressBlockedReason,
-    Housekeeping.FeeSuggestionDto? SuggestedFee = null, TimeOnly? LateCheckOutUntil = null);
+    Housekeeping.FeeSuggestionDto? SuggestedFee = null, TimeOnly? LateCheckOutUntil = null, StayFeeTarget? SuggestedFeeTarget = null);
+
+/// <summary>
+/// Where the suggested late check-out fee will be posted at settlement, and what it costs with tax: pay this window's balance plus
+/// <paramref name="TotalWithTax"/>. Another fee amount F costs F × <paramref name="TaxFactor"/> + <paramref name="TaxFixed"/> with tax.
+/// </summary>
+public sealed record StayFeeTarget(Guid FolioId, int WindowNumber, decimal TotalWithTax, decimal TaxFactor, decimal TaxFixed);
 
 /// <param name="UsePreAuthorization">Capture the window's pre-authorisation for <paramref name="Amount"/> and release the rest.</param>
 public sealed record SettlementRequest(Guid FolioId, int WindowNumber, PaymentMethod Method, decimal Amount, string? CardToken = null,
@@ -125,6 +131,22 @@ public sealed record WalkInGuest(string FirstName, string LastName, string? Emai
 /// <param name="GuestId">Empty: the walk-in's own guest (existing or new).</param>
 public sealed record WalkInDocument(Guid? GuestId, IdentityDocumentType Type, string IssuingCountryCode, string Number, DateOnly? ExpiryDate);
 
+/// <summary>
+/// Another guest sharing the room: an existing guest, or a new one by name. With the property's "all adults" ID rule every adult
+/// must be named, adults first, and hold a valid document; children are never asked for one.
+/// </summary>
+public sealed record WalkInCompanion
+{
+    public Guid? GuestId { get; init; }
+    public string? FirstName { get; init; }
+    public string? LastName { get; init; }
+    public string? NationalityCode { get; init; }
+    /// <summary>Their identity document, when they have none on file.</summary>
+    public WalkInCompanionDocument? Document { get; init; }
+}
+
+public sealed record WalkInCompanionDocument(IdentityDocumentType Type, string IssuingCountryCode, string Number, DateOnly? ExpiryDate);
+
 public sealed record WalkInRequest
 {
     public Guid RoomTypeId { get; init; }
@@ -136,6 +158,8 @@ public sealed record WalkInRequest
     public decimal? ExpectedTotal { get; init; }
     public Guid? GuestId { get; init; }
     public WalkInGuest? NewGuest { get; init; }
+    /// <summary>The other guests in the room (at most adults + children − 1), adults first.</summary>
+    public List<WalkInCompanion> Companions { get; init; } = [];
     /// <summary>Documents of guests who have none on file. Existing valid documents are used automatically.</summary>
     public List<WalkInDocument> Documents { get; init; } = [];
     /// <summary>Empty: the top suggestion of the room type.</summary>

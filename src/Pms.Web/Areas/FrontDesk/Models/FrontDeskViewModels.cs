@@ -201,6 +201,10 @@ public sealed class SettlementInputViewModel
     public bool IsCompany { get; set; }
     public string? PreAuth { get; set; }
     public decimal? PreAuthAmount { get; set; }
+    /// <summary>The late check-out fee with tax that will be posted to this window before settlement (null: none here).</summary>
+    public decimal? FeeWithTax { get; set; }
+    /// <summary>What to collect on this window: the balance plus the fee posted to it.</summary>
+    public decimal ToPay => BalanceValue + (FeeWithTax ?? 0m);
 
     public PaymentMethod Method { get; set; } = PaymentMethod.Card;
     [Range(0, 10_000_000)]
@@ -232,6 +236,11 @@ public sealed class CheckOutPageViewModel
     /// <summary>Late check-out fee the API suggests (Phase 7), posted at check-out to the first room's folio.</summary>
     public string? SuggestedFee { get; set; }
     public decimal? SuggestedFeeValue { get; set; }
+    /// <summary>The suggested fee with tax, and the factor that turns another typed fee into its total with tax.</summary>
+    public decimal? SuggestedFeeWithTax { get; set; }
+    public decimal FeeTaxFactor { get; set; } = 1m;
+    public decimal FeeTaxFixed { get; set; }
+    public string Currency { get; set; } = "";
     public string? LateCheckOutUntil { get; set; }
 
     [Display(Name = "Late check-out fee")]
@@ -250,16 +259,25 @@ public sealed class CheckOutPageViewModel
         Stay = $"{DeskFormat.Date(s.Arrival)} – {DeskFormat.Date(s.Departure)}", Early = s.EarlyDeparture, Total = DeskFormat.Money(s.TotalBalance, s.CurrencyCode),
         CanExpress = s.CanExpress, ExpressBlocked = s.ExpressBlockedReason, CityLedgerAllowed = cityLedger,
         SuggestedFee = s.SuggestedFee is { } sf ? $"{DeskFormat.Money(sf.Amount, sf.CurrencyCode)} ({sf.Reason})" : null, SuggestedFeeValue = s.SuggestedFee?.Amount,
+        SuggestedFeeWithTax = s.SuggestedFeeTarget?.TotalWithTax, FeeTaxFactor = s.SuggestedFeeTarget?.TaxFactor ?? 1m, FeeTaxFixed = s.SuggestedFeeTarget?.TaxFixed ?? 0m, Currency = s.CurrencyCode,
         LateCheckOutUntil = s.LateCheckOutUntil?.ToString("HH:mm", CultureInfo.InvariantCulture),
         Windows = s.Windows.Select(w => new SettlementInputViewModel
         {
             FolioId = w.FolioId, WindowNumber = w.WindowNumber, Label = $"Folio {w.FolioNumber} · window {w.WindowNumber} · {w.PayeeName}",
             Balance = DeskFormat.Money(w.Balance, s.CurrencyCode), BalanceValue = w.Balance, Uninvoiced = w.UninvoicedLines,
             IsCompany = w.PayeeType == PayeeType.Company, PreAuth = w.PreAuthorizationCard, PreAuthAmount = w.PreAuthorizedAmount,
-            Amount = w.Balance > 0m ? w.Balance : null, UsePreAuthorization = w.PreAuthorizedAmount >= w.Balance && w.Balance > 0m,
+            FeeWithTax = FeeOn(s, w),
+            Amount = ToPay(s, w) > 0m ? ToPay(s, w) : null,
+            UsePreAuthorization = w.PreAuthorizedAmount >= ToPay(s, w) && ToPay(s, w) > 0m,
             Method = w.PreAuthorizedAmount is not null ? PaymentMethod.Card : PaymentMethod.Cash,
         }).ToList(),
     };
+
+    /// <summary>The late check-out fee with tax when the API says it will be posted to this window.</summary>
+    private static decimal? FeeOn(CheckOutSummary s, CheckOutWindowDto w) =>
+        s.SuggestedFeeTarget is { } t && t.FolioId == w.FolioId && t.WindowNumber == w.WindowNumber ? t.TotalWithTax : null;
+
+    private static decimal ToPay(CheckOutSummary s, CheckOutWindowDto w) => w.Balance + (FeeOn(s, w) ?? 0m);
 }
 
 public sealed record CheckedOutViewModel(Guid Id, string Number, IReadOnlyList<(Guid Id, string Number)> Invoices, string Captured, string Released);
@@ -277,6 +295,23 @@ public sealed class WalkInDocumentViewModel
 }
 
 public enum IdentityDocumentTypeOption { Passport, NationalId, DrivingLicence, Other }
+
+/// <summary>One other guest in the room: an existing guest or a new name, with a document when none is on file. Empty rows are ignored.</summary>
+public sealed class WalkInCompanionViewModel
+{
+    public Guid? GuestId { get; set; }
+    public string? GuestLabel { get; set; }
+    [StringLength(100), Display(Name = "First name")]
+    public string? FirstName { get; set; }
+    [StringLength(100), Display(Name = "Last name")]
+    public string? LastName { get; set; }
+    [StringLength(2), Display(Name = "Nationality")]
+    public string? Nationality { get; set; }
+    public WalkInDocumentViewModel Document { get; set; } = new();
+
+    public bool IsEmpty => GuestId is null && string.IsNullOrWhiteSpace(FirstName) && string.IsNullOrWhiteSpace(LastName)
+                           && string.IsNullOrWhiteSpace(Document.Number);
+}
 
 public sealed class WalkInViewModel
 {
@@ -313,6 +348,10 @@ public sealed class WalkInViewModel
     public string? Nationality { get; set; }
 
     public WalkInDocumentViewModel Document { get; set; } = new();
+
+    /// <summary>The other guests: one row per extra adult or child, up to the room's limit (rows beyond the party size are hidden by the page script).</summary>
+    public List<WalkInCompanionViewModel> Companions { get; set; } = [];
+    public const int MaxCompanions = 5;
 
     [Display(Name = "Room (empty: best free room)")]
     public Guid? RoomId { get; set; }

@@ -330,7 +330,39 @@ public sealed class WalkInController(FrontDeskApiClient api, ReservationLookups 
         m.GuestLookupUrl = Url.Action("GuestLookup", "Reservations", new { area = "Reservations" })!;
         var dash = await api.DashboardAsync(ct);
         m.BusinessDate = dash.IsSuccess ? DeskFormat.Date(dash.Value.BusinessDate) : "";
+        while (m.Companions.Count < WalkInViewModel.MaxCompanions) m.Companions.Add(new WalkInCompanionViewModel());
         return m;
+    }
+
+    private static List<WalkInCompanion> Companions(WalkInViewModel m) =>
+        m.Companions.Where(c => !c.IsEmpty).Select(c => new WalkInCompanion
+        {
+            GuestId = c.GuestId,
+            FirstName = c.GuestId is null ? c.FirstName?.Trim() : null,
+            LastName = c.GuestId is null ? c.LastName?.Trim() : null,
+            NationalityCode = c.GuestId is null ? c.Nationality?.Trim().ToUpperInvariant() : null,
+            Document = string.IsNullOrWhiteSpace(c.Document.Number) ? null : new WalkInCompanionDocument(
+                (IdentityDocumentType)(int)c.Document.Type, (c.Document.Country ?? "").Trim().ToUpperInvariant(), c.Document.Number.Trim(), c.Document.Expiry),
+        }).ToList();
+
+    /// <summary>
+    /// The API numbers companions among the filled rows; the form numbers all rows. Map "Companions[i].X" back to the form's row,
+    /// and the API's document field names to the form's.
+    /// </summary>
+    private static void MapCompanionErrors(WalkInViewModel m, ApiResult<WalkInResponse> result)
+    {
+        if (result.IsSuccess || result.Problem?.Errors is not { } errors) return;
+        var rows = m.Companions.Select((c, i) => (c, i)).Where(x => !x.c.IsEmpty).Select(x => x.i).ToList();
+        foreach (var key in errors.Keys.Where(k => k.StartsWith("Companions[", StringComparison.Ordinal)).ToList())
+        {
+            var close = key.IndexOf(']');
+            if (!int.TryParse(key.AsSpan(11, close - 11), out var n) || n >= rows.Count) continue;
+            var mapped = $"Companions[{rows[n]}]{key[(close + 1)..]}"
+                .Replace(".Document.IssuingCountryCode", ".Document.Country").Replace(".Document.ExpiryDate", ".Document.Expiry")
+                .Replace(".NationalityCode", ".Nationality");
+            errors.Remove(key, out var messages);
+            errors[mapped] = messages!;
+        }
     }
 
     [HttpGet]
@@ -351,6 +383,7 @@ public sealed class WalkInController(FrontDeskApiClient api, ReservationLookups 
             RoomTypeId = m.RoomTypeId!.Value, RatePlanId = m.RatePlanId!.Value, Nights = m.Nights, Adults = m.Adults, Children = m.Children,
             ExpectedTotal = m.ExpectedTotal, GuestId = m.GuestId,
             NewGuest = m.GuestId is null ? new WalkInGuest(m.FirstName!.Trim(), m.LastName!.Trim(), m.Email, m.Phone, m.Nationality?.Trim().ToUpperInvariant()) : null,
+            Companions = Companions(m),
             Documents = hasDoc
                 ? [new WalkInDocument(null, (IdentityDocumentType)(int)m.Document.Type, (m.Document.Country ?? "").Trim().ToUpperInvariant(), m.Document.Number!.Trim(), m.Document.Expiry)]
                 : [],
@@ -358,6 +391,7 @@ public sealed class WalkInController(FrontDeskApiClient api, ReservationLookups 
             CardToken = string.IsNullOrWhiteSpace(m.CardToken) ? null : m.CardToken.Trim(), PreAuthorize = preAuth, Reference = m.Reference,
         };
         var result = await api.WalkInAsync(request, ct);
+        MapCompanionErrors(m, result);
         if (!result.IsSuccess && (int)result.StatusCode == 400)
         {
             ModelState.TryAddFormErrors(result);

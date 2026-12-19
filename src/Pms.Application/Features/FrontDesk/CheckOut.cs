@@ -77,12 +77,16 @@ internal sealed class CheckOutService(
         var rooms = await db.Rooms.Where(r => roomIds.Contains(r.Id)).Select(r => r.RoomNumber).ToListAsync(ct);
         var guest = await db.Guests.Where(g => g.Id == res.BookerGuestId).Select(g => (g.FirstName + " " + g.LastName).Trim()).SingleAsync(ct);
         var blocked = res.Status != R.ReservationStatus.CheckedIn ? $"A {res.Status} reservation cannot be checked out." : await ExpressBlockedAsync(windows, ct);
+        var lateFee = await LateFeeAsync(res, ct);
+        var target = lateFee is { Amount: > 0m } && await fees.PreviewAsync(res, B.SystemCodeKeys.LateCheckOutFee, lateFee.Amount, ct) is { } p
+            ? new StayFeeTarget(p.FolioId, p.WindowNumber, p.Total, p.TaxFactor, p.TaxFixed)
+            : null;
         return new CheckOutSummary(res.Id, res.ConfirmationNumber, res.Status.Map<ReservationStatus>(), guest, rooms.Count == 0 ? null : string.Join(", ", rooms),
             res.Arrival, res.Departure, businessDate, res.Departure > businessDate, res.CurrencyCode, windows.Sum(w => w.Balance),
             windows.Select(w => new CheckOutWindowDto(w.Folio.Id, w.Folio.Number, w.Window.Number, w.Window.PayeeType.Map<PayeeType>(), w.PayeeName,
                 w.Window.IsOpen, w.Balance, w.Uninvoiced, w.Auth?.Id, w.Auth?.Amount,
                 w.Auth is { } a ? $"{a.CardBrand} •••• {a.CardLast4}" : null)).ToList(),
-            blocked is null, blocked, await LateFeeAsync(res, ct), res.ActiveRooms.Select(l => l.LateCheckOutUntil).Max());
+            blocked is null, blocked, lateFee, res.ActiveRooms.Select(l => l.LateCheckOutUntil).Max(), target);
     }
 
     public async Task<CheckOutResponse> CheckOutAsync(R.Reservation res, CheckOutRequest request, bool express, CancellationToken ct)

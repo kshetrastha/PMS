@@ -1,0 +1,63 @@
+@model WalkInViewModel
+@* The other guests in the room. One row per extra adult or child; frontdesk.js shows as many rows as the party needs. *@
+<div class="card mb-3" data-pms-walkin-companions>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>4. Other guests in the room</span>
+        <span class="small text-body-secondary" data-pms-walkin-party></span>
+    </div>
+    <div class="card-body">
+        <p class="form-text mt-0 mb-3" data-pms-walkin-companions-help>
+            List the adults first. Each adult needs an identity document: type it here unless a valid one is on file. Children don't need one.
+        </p>
+        <p class="form-text my-0 d-none" data-pms-walkin-companions-none>Nobody else is staying: raise Adults or Children above to add other guests.</p>
+        <span asp-validation-for="Companions" class="text-danger small d-block mb-2"></span>
+        @for (var i = 0; i < Model.Companions.Count; i++)
+        {
+            var c = Model.Companions[i];
+            <fieldset class="pms-companion" data-pms-walkin-companion="@i">
+                <legend class="pms-companion-title">Guest @(i + 2) <span class="text-body-secondary fw-normal" data-pms-walkin-kind></span></legend>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label asp-for="Companions[i].GuestId" class="form-label">Existing guest</label>
+                        <select asp-for="Companions[i].GuestId" class="form-select" data-pms-select2 data-pms-select2-url="@Model.GuestLookupUrl" data-pms-select2-min="2">
+                            <option value="">New guest</option>
+                            @if (c.GuestId is { } gid) { <option value="@gid" selected>@c.GuestLabel</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Companions[i].FirstName" class="form-label"></label>
+                        <input asp-for="Companions[i].FirstName" class="form-control" maxlength="100" autocomplete="off" />
+                        <span asp-validation-for="Companions[i].FirstName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Companions[i].LastName" class="form-label"></label>
+                        <input asp-for="Companions[i].LastName" class="form-control" maxlength="100" autocomplete="off" />
+                        <span asp-validation-for="Companions[i].LastName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="Companions[i].Nationality" class="form-label">Nat.</label>
+                        <input asp-for="Companions[i].Nationality" class="form-control text-uppercase" maxlength="2" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Companions[i].Document.Type" class="form-label">Document</label>
+                        <select asp-for="Companions[i].Document.Type" class="form-select" asp-items="Html.GetEnumSelectList<IdentityDocumentTypeOption>()"></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="Companions[i].Document.Country" class="form-label">Country</label>
+                        <input asp-for="Companions[i].Document.Country" class="form-control text-uppercase" maxlength="2" />
+                        <span asp-validation-for="Companions[i].Document.Country" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Companions[i].Document.Number" class="form-label">Number</label>
+                        <input asp-for="Companions[i].Document.Number" class="form-control" maxlength="50" autocomplete="off" />
+                        <span asp-validation-for="Companions[i].Document.Number" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Companions[i].Document.Expiry" class="form-label">Expiry</label>
+                        <input asp-for="Companions[i].Document.Expiry" class="form-control" type="date" />
+                    </div>
+                </div>
+            </fieldset>
+        }
+    </div>
+</div>

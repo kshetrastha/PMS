@@ -9,7 +9,7 @@
     <div class="fs-5">Balance <span class="fw-semibold">@Model.Total</span></div>
 </div>
 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-<form method="post" asp-action="Index" asp-route-id="@Model.Id" novalidate data-pms-checkout>
+<form method="post" asp-action="Index" asp-route-id="@Model.Id" novalidate data-pms-checkout data-pms-fee-factor="@Model.FeeTaxFactor.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-pms-fee-fixed="@Model.FeeTaxFixed.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-pms-fee-suggested="@Model.SuggestedFeeValue?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
     @if (Model.Early)
     {
         <div class="alert alert-warning">
@@ -28,7 +28,7 @@
                 <div class="col-md-8"><label asp-for="FeeWaiverReason" class="form-label"></label>
                     <input asp-for="FeeWaiverReason" class="form-control" maxlength="500" data-pms-fee-reason /></div>
             </div>
-            <div class="form-text">The fee is posted to the first room's folio before settlement: include it in the payment. Less, or 0, needs folio.adjust and a reason.</div>
+            <div class="form-text">The fee is posted to the folio before settlement@if (Model.SuggestedFeeWithTax is not null) { <text> with tax: <span class="fw-semibold" data-pms-fee-gross>@Model.Currency @Model.SuggestedFeeWithTax?.ToString("#,##0.00")</span></text> }. The payment below already includes it. Less, or 0, needs folio.adjust and a reason.</div>
         </div>
     }
     @for (var i = 0; i < Model.Windows.Count; i++)
@@ -37,14 +37,14 @@
         <div class="card mb-3" data-pms-window>
             <div class="card-header d-flex justify-content-between">
                 <span>@w.Label</span>
-                <span class="fw-semibold">@w.Balance</span>
+                <span class="fw-semibold">@w.Balance@if (w.FeeWithTax is not null) { <span class="fw-normal text-body-secondary"> + late check-out fee = <span class="fw-semibold text-body" data-pms-fee-topay>@Model.Currency @w.ToPay.ToString("#,##0.00")</span></span> }</span>
             </div>
             <div class="card-body">
                 <input type="hidden" name="Windows[@i].FolioId" value="@w.FolioId" />
                 <input type="hidden" name="Windows[@i].WindowNumber" value="@w.WindowNumber" />
                 <p class="small text-body-secondary mb-2">@(w.Uninvoiced > 0 ? $"{w.Uninvoiced} line(s) will be invoiced." : "Nothing left to invoice.")
                     @if (w.PreAuth is not null) { <span>Card held: @w.PreAuth for @w.PreAuthAmount?.ToString("#,##0.00").</span> }</p>
-                @if (w.BalanceValue > 0m)
+                @if (w.ToPay > 0m)
                 {
                     <div class="row g-2 align-items-end">
                         <div class="col-md-3">
@@ -55,7 +55,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small" for="w-@i-amount">Amount</label>
-                            <input class="form-control" type="number" step="0.01" min="0" id="w-@i-amount" name="Windows[@i].Amount" value="@w.Amount" />
+                            <input class="form-control" type="number" step="0.01" min="0" id="w-@i-amount" name="Windows[@i].Amount" value="@w.Amount" data-pms-fee-window="@(w.FeeWithTax is not null ? "true" : null)" data-pms-balance="@w.BalanceValue.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
                         </div>
                         <div class="col-md-3" data-pms-card-token>
                             <label class="form-label small" for="w-@i-token">Card token</label>
@@ -79,7 +79,7 @@
                         </div>
                     </div>
                 }
-                else if (w.BalanceValue < 0m)
+                else if (w.ToPay < 0m)
                 {
                     <div class="small text-danger">This window is in credit. Refund the guest from the folio before checking out.</div>
                 }

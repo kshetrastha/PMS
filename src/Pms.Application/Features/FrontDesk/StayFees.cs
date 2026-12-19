@@ -60,6 +60,38 @@ internal sealed class StayFees(IPmsDbContext db, FolioService folios, IPermissio
         return B.FolioEntry.Round(amount);
     }
 
+    /// <summary>
+    /// What <see cref="PostAsync"/> would post for <paramref name="amount"/>, without posting: the window it lands on (routing included)
+    /// and the total with tax. Null when the stay has no folio yet. Read only: nothing is saved.
+    /// </summary>
+    public async Task<FeePreview?> PreviewAsync(R.Reservation res, string systemKey, decimal amount, CancellationToken ct)
+    {
+        var lines = res.ActiveRooms.OrderBy(l => l.LineNumber).Select(l => l.Id).ToList();
+        var folio = await db.Folios.Include(f => f.Windows).Where(f => f.ReservationId == res.Id && f.ReservationRoomId != null
+                                                                    && lines.Contains(f.ReservationRoomId.Value) && f.Status == B.FolioStatus.Open)
+            .ToListAsync(ct) is { Count: > 0 } open
+            ? open.OrderBy(f => lines.IndexOf(f.ReservationRoomId!.Value)).First()
+            : null;
+        if (folio is null) return null;
+
+        var ctx = await folios.ContextAsync(ct);
+        var code = await folios.Codes.SystemAsync(systemKey, ct);
+        var (target, window) = await folios.ResolveTargetAsync(folio, code, ctx.BusinessDate, ct);
+        var gross = Gross(B.FolioEntry.Round(amount), code, await folios.TaxesAsync(ct), ctx.BusinessDate, await folios.NationalityAsync(folio, ct));
+        // Total with tax = fee × factor + fixed (percentage taxes and per-night amounts), so the page can follow a fee the desk types in.
+        var nationality = await folios.NationalityAsync(folio, ct);
+        var g100 = Gross(100m, code, await folios.TaxesAsync(ct), ctx.BusinessDate, nationality);
+        var g200 = Gross(200m, code, await folios.TaxesAsync(ct), ctx.BusinessDate, nationality);
+        var factor = (g200 - g100) / 100m;
+        return new FeePreview(target.Id, window.Number, gross, factor, g100 - 100m * factor);
+    }
+
+    private static decimal Gross(decimal amount, B.TransactionCode code, IReadOnlyList<Pms.Domain.Taxes.TaxDefinition> taxes, DateOnly date, string? nationality)
+    {
+        var t = B.ChargeTaxCalculator.Calculate(amount, code.TaxCategory, code.PriceIncludesTax, taxes, date, nationality);
+        return t.Net + t.Taxes.Sum(x => x.Amount);
+    }
+
     public async Task PostAsync(R.Reservation res, string systemKey, decimal amount, string description, CancellationToken ct)
     {
         if (amount <= 0m) return;
@@ -78,3 +110,6 @@ internal sealed class StayFees(IPmsDbContext db, FolioService folios, IPermissio
                where e.ReservationId == reservationId && c.SystemKey == systemKey && e.Kind == B.EntryKind.Charge
                select (decimal?)(e.Debit - e.Credit)).SumAsync(ct) ?? 0m;
 }
+
+/// <summary>Where a stay fee would land and what it would cost with tax (<see cref="StayFees.PreviewAsync"/>).</summary>
+internal sealed record FeePreview(Guid FolioId, int WindowNumber, decimal Total, decimal TaxFactor, decimal TaxFixed);

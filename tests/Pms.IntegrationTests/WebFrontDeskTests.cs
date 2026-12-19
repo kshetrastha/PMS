@@ -172,4 +172,50 @@ public sealed class WebFrontDeskTests(PmsAppFixture app)
         walkIn.Status.ShouldBe(R.ReservationStatus.CheckedIn);
         response.Headers.Location!.ToString().ShouldContain(walkIn.Id.ToString());
     }
+
+    [Fact]
+    public async Task A_walk_in_for_two_adults_takes_the_second_adult_and_their_document_from_the_form()
+    {
+        var h = await ReservationHotel.CreateAsync(app);
+        var api = await Api(h);
+        var s = (await api.GetFromJsonAsync<FrontDeskSettings>("/api/v1/front-desk/settings", Ct))!;
+        (await api.PutAsJsonAsync("/api/v1/front-desk/settings", new UpdateFrontDeskSettingsRequest(s.NoShowCutoffTime, s.AutoAssignTime,
+            IdRequirement.AllAdults, false, true, s.IncidentalHoldPerNight, s.RegistrationTerms, s.BalanceAlertThreshold), Ct)).IsSuccessStatusCode.ShouldBeTrue();
+        var web = await SignedInWeb(h);
+
+        var form = await PageAsync(web, "/FrontDesk/WalkIn");
+        form.ShouldContain("Other guests in the room");
+        form.ShouldContain("name=\"Companions[0].FirstName\"");
+        form.ShouldContain("name=\"Companions[4].Document.Number\"");
+        var token = await WebForms.GetAntiforgeryTokenAsync(web, "/FrontDesk/WalkIn");
+
+        var fields = new Dictionary<string, string>
+        {
+            ["RoomTypeId"] = h.Std.ToString(), ["RatePlanId"] = h.Bar.ToString(), ["Nights"] = "1", ["Adults"] = "2", ["Children"] = "0",
+            ["FirstName"] = "Kiran", ["LastName"] = "Shrestha", ["Nationality"] = "NP", ["Payment"] = "Cash", ["PaymentAmount"] = "200",
+            ["Document.Type"] = "Passport", ["Document.Country"] = "NP", ["Document.Number"] = "PK1111111", ["Document.Expiry"] = h.Today.AddYears(2).ToString("yyyy-MM-dd"),
+        };
+
+        // The second adult named but without a country on their document: the API's field error lands on that row.
+        var invalid = await PostFormAsync(web, "/FrontDesk/WalkIn", token, new Dictionary<string, string>(fields)
+        {
+            ["Companions[0].FirstName"] = "Sita", ["Companions[0].LastName"] = "Shrestha",
+            ["Companions[0].Document.Type"] = "Passport", ["Companions[0].Document.Number"] = "PS2222222",
+        });
+        invalid.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await invalid.Content.ReadAsStringAsync(Ct)).ShouldMatch("data-valmsg-for=\"Companions\\[0\\]\\.Document\\.Country\"[^>]*>[^<]+<");
+
+        var response = await PostFormAsync(web, "/FrontDesk/WalkIn", token, new Dictionary<string, string>(fields)
+        {
+            ["Companions[0].FirstName"] = "Sita", ["Companions[0].LastName"] = "Shrestha", ["Companions[0].Nationality"] = "NP",
+            ["Companions[0].Document.Type"] = "Passport", ["Companions[0].Document.Country"] = "NP", ["Companions[0].Document.Number"] = "PS2222222",
+            ["Companions[0].Document.Expiry"] = h.Today.AddYears(2).ToString("yyyy-MM-dd"),
+        });
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync(Ct));
+        var walkIn = await h.WithDbAsync(app, db => (from r in db.Reservations
+                                                      join g in db.Guests on r.BookerGuestId equals g.Id
+                                                      where g.FirstName == "Kiran" && g.LastName == "Shrestha"
+                                                      select r).SingleAsync(Ct));
+        walkIn.Status.ShouldBe(R.ReservationStatus.CheckedIn);
+    }
 }

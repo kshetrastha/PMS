@@ -796,3 +796,8 @@ canvas { max-width: 100%; }
 .pms-matrix-yes { color: var(--pms-accent); font-size: 1rem; }
 .pms-matrix-no { color: var(--pms-border); font-weight: 700; }
 .pms-matrix tbody tr[data-pms-matrix-row]:hover > * { background: var(--pms-accent-soft); }
+
+/* Walk-in: one block per other guest in the room. */
+.pms-companion { padding: .75rem 0 1rem; border-top: 1px solid var(--pms-border); }
+.pms-companion:first-of-type { border-top: 0; padding-top: 0; }
+.pms-companion-title { float: none; width: auto; margin-bottom: .5rem; font-size: .875rem; font-weight: 650; }

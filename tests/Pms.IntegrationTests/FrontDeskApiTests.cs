@@ -429,6 +429,56 @@ public sealed class FrontDeskApiTests(PmsAppFixture app)
     }
 
     [Fact]
+    public async Task A_walk_in_for_two_adults_names_and_documents_the_second_adult_when_all_adults_need_id()
+    {
+        var h = await HotelAsync();
+        await SettingsAsync(h, s => s with { IdRequirement = IdRequirement.AllAdults });
+        var c = await As(SystemRoles.FrontOffice, h);
+        var passport = Pms.Contracts.Guests.IdentityDocumentType.Passport;
+        WalkInRequest Request(List<WalkInCompanion> companions) => new()
+        {
+            RoomTypeId = h.Std, RatePlanId = h.Bar, Nights = 1, Adults = 2,
+            NewGuest = new WalkInGuest("Asha", "Rai", null, "+9779800000000", "NP"),
+            Documents = [new WalkInDocument(null, passport, "NP", "PA1234567", h.Today.AddYears(3))],
+            Companions = companions,
+            PaymentMethod = PaymentMethod.Cash, PaymentAmount = 200m,
+        };
+
+        // Only the main guest: the second adult is unnamed, so check-in stops (the walk-in form used to have no way to add them).
+        await ErrorAsync(await c.PostAsJsonAsync("/api/v1/front-desk/walk-ins", Request([]), Ct), (HttpStatusCode)422, "id_required");
+
+        // More other guests than the party allows.
+        var tooMany = await c.PostAsJsonAsync("/api/v1/front-desk/walk-ins", Request(
+            [new WalkInCompanion { FirstName = "A", LastName = "B" }, new WalkInCompanion { FirstName = "C", LastName = "D" }]), Ct);
+        tooMany.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // A companion with neither a guest nor a name.
+        var nameless = await c.PostAsJsonAsync("/api/v1/front-desk/walk-ins", Request([new WalkInCompanion()]), Ct);
+        nameless.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await nameless.Content.ReadAsStringAsync(Ct)).ShouldContain("Companions[0].FirstName");
+
+        var done = await OkAsync<WalkInResponse>(await c.PostAsJsonAsync("/api/v1/front-desk/walk-ins", Request(
+        [
+            new WalkInCompanion { FirstName = "Bikash", LastName = "Rai", NationalityCode = "np",
+                Document = new WalkInCompanionDocument(passport, "np", "PB7654321", h.Today.AddYears(4)) },
+        ]), Ct));
+
+        await h.WithDbAsync(app, async db =>
+        {
+            var res = await db.Reservations.Include(r => r.Rooms).ThenInclude(l => l.Guests).SingleAsync(r => r.Id == done.ReservationId, Ct);
+            res.Status.ShouldBe(R.ReservationStatus.CheckedIn);
+            var guestIds = res.Rooms.Single().Guests.Select(g => g.GuestId).ToList();
+            guestIds.Count.ShouldBe(2);
+            guestIds.ShouldContain(done.GuestId);
+            var companion = await db.Guests.SingleAsync(g => g.Id == guestIds.Single(id => id != done.GuestId), Ct);
+            companion.LastName.ShouldBe("Rai");
+            companion.NationalityCode.ShouldBe("NP");
+            (await db.GuestIdentityDocuments.CountAsync(d => d.GuestId == companion.Id, Ct)).ShouldBe(1);
+            return 0;
+        });
+    }
+
+    [Fact]
     public async Task A_walk_in_that_fails_a_step_leaves_nothing_behind()
     {
         var h = await HotelAsync();

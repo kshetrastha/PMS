@@ -9,9 +9,11 @@ using Pms.Contracts.Billing;
 using Pms.Contracts.Common;
 using Pms.Contracts.FrontDesk;
 using Pms.Contracts.Housekeeping;
+using Pms.Contracts.Reporting;
 using Pms.Contracts.Reservations;
 using Pms.Contracts.Rooms;
 using Pms.IntegrationTests.Infrastructure;
+using Pms.Domain.Taxes;
 using Shouldly;
 using D = Pms.Domain.Billing;
 using DomainHk = Pms.Domain.Rooms.HousekeepingState;
@@ -451,6 +453,77 @@ public sealed class HousekeepingApiTests(PmsAppFixture app)
             HttpStatusCode.BadRequest);
         (await OkAsync<LateCheckOutResponse>(await admin.PutAsJsonAsync($"{Desk}/{other}/late-check-out",
             new LateCheckOutRequest(new TimeOnly(15, 0), 0m, "Loyal guest"), Ct))).FeePosted.ShouldBe(0m);
+    }
+
+    [Fact]
+    public async Task Check_out_after_the_departure_date_tells_the_desk_the_late_fee_with_tax_so_the_payment_settles()
+    {
+        var h = await HotelAsync();
+        var admin = await Admin(h);
+        // Yesterday's business day is still open, so a one-night stay from yesterday is due out and still in house.
+        await h.WithDbAsync(app, async db =>
+        {
+            db.BusinessDays.Add(new Pms.Domain.Reporting.BusinessDay(h.PropertyId, h.Today.AddDays(-1), DateTime.UtcNow));
+            // Service charge 10%, SST 8% on top of it, and a fixed tourism tax per room night for a foreign guest, as in a Malaysian hotel.
+            var sc = new TaxDefinition(h.PropertyId, "SERVICE_CHARGE", "Service charge", TaxType.Percentage, 10m, null, new DateOnly(2020, 1, 1), null,
+                ChargeCategory.Room, 10);
+            var sst = new TaxDefinition(h.PropertyId, "SST", "Sales and service tax", TaxType.Percentage, 8m, null, new DateOnly(2020, 1, 1), null,
+                ChargeCategory.Room, 20);
+            sst.Update(sst.Code, sst.Name, sst.Type, 8m, null, sst.EffectiveFrom, null, sst.AppliesTo, 20, true, false, "2200-SST");
+            var ttx = new TaxDefinition(h.PropertyId, "TOURISM_TAX", "Tourism tax", TaxType.FixedPerRoomPerNight, null, new Pms.Domain.Common.Money(10m, "MYR"),
+                new DateOnly(2020, 1, 1), null, ChargeCategory.Room, 30);
+            db.TaxDefinitions.AddRange(sc, sst, ttx);
+            (await db.Guests.SingleAsync(g => g.Id == h.Booker, Ct)).SetPersonal("GB", null, null, h.Today);
+            return await db.SaveChangesAsync(Ct);
+        });
+        var s = await OkAsync<HousekeepingSettings>(await admin.GetAsync($"{Hk}/settings", Ct));
+        await OkAsync<HousekeepingSettings>(await admin.PutAsJsonAsync($"{Hk}/settings", new UpdateHousekeepingSettingsRequest(s.HousekeepingTaskTime,
+            s.TurndownEnabled, s.TurndownTime, s.DeepCleanEveryDays, s.InspectionRequired, 30, new TimeOnly(18, 0), 50m, false, 60, new TimeOnly(6, 0), 50m,
+            LateCheckOutFeeEnabled: true), Ct));
+        var booking = h.Booking(h.Today.AddDays(-1), 1);
+        booking.Guarantee = GuaranteeType.CardOnFile;
+        var id = await BookAsync(admin, booking);
+        await OkAsync<AssignRoomResponse>(await admin.PostAsJsonAsync($"{Desk}/{id}/rooms/{await LineAsync(h, id)}/assign",
+            new AssignRoomRequest(await RoomAsync(h, "101"), null, false), Ct));
+        await OkAsync<CheckInResponse>(await admin.PostAsJsonAsync($"{Desk}/{id}/check-in", new CheckInRequest(), Ct));
+        // The night audit posts the night and closes the day: the guest is now past the departure date.
+        var started = await OkAsync<AuditRunSummary>(await admin.PostAsJsonAsync("/api/v1/night-audit/runs", new StartAuditRequest("Checked by the auditor"), Ct),
+            HttpStatusCode.Accepted);
+        for (var i = 0; i < 120; i++)
+        {
+            var run = await OkAsync<AuditRunDetails>(await admin.GetAsync($"/api/v1/night-audit/runs/{started.Id}", Ct));
+            if (run.Run.Status is not (AuditRunStatus.Pending or AuditRunStatus.Running)) { run.Run.Status.ShouldBe(AuditRunStatus.Completed); break; }
+            await Task.Delay(250, Ct);
+        }
+
+        var summary = await OkAsync<CheckOutSummary>(await admin.GetAsync($"{Desk}/{id}/check-out", Ct));
+        var fee = summary.SuggestedFee.ShouldNotBeNull();
+        var target = summary.SuggestedFeeTarget.ShouldNotBeNull();
+        target.TotalWithTax.ShouldBeGreaterThanOrEqualTo(Math.Round(Math.Round(fee.Amount * 1.10m, 2) * 1.08m, 2, MidpointRounding.AwayFromZero));
+        (fee.Amount * target.TaxFactor + target.TaxFixed).ShouldBe(target.TotalWithTax);
+        var window = summary.Windows.Single(w => w.FolioId == target.FolioId && w.WindowNumber == target.WindowNumber);
+
+        // The Web check-out page prefills that window's payment with the balance plus the fee with tax.
+        var web = app.WebClient();
+        await WebForms.LoginAsync(web, PmsAppFixture.AdminUserName, PmsAppFixture.AdminPassword);
+        var token = await WebForms.GetAntiforgeryTokenAsync(web, "/");
+        (await web.PostAsync("/Account/SwitchProperty", new FormUrlEncodedContent(new Dictionary<string, string>
+            { ["propertyId"] = h.PropertyId.ToString(), ["__RequestVerificationToken"] = token }), Ct)).StatusCode.ShouldBeOneOf(HttpStatusCode.Redirect, HttpStatusCode.OK);
+        var page = await web.GetStringAsync($"/FrontDesk/CheckOut/Index/{id}", Ct);
+        page.ShouldContain($"value=\"{window.Balance + target.TotalWithTax:0.00}\"");
+        page.ShouldContain("data-pms-fee-window=\"true\"");
+        page.ShouldContain($"with tax: <span class=\"fw-semibold\" data-pms-fee-gross>{summary.CurrencyCode} {target.TotalWithTax:#,##0.00}</span>");
+
+        // Paying only the balance, or only the fee with tax, leaves the window short (what the desk did).
+        await ErrorAsync(await admin.PostAsJsonAsync($"{Desk}/{id}/check-out", new CheckOutRequest
+        {
+            Settlements = [new SettlementRequest(window.FolioId, window.WindowNumber, PaymentMethod.Cash, target.TotalWithTax)],
+        }, Ct), HttpStatusCode.Conflict, "balance_due");
+        // The balance plus the fee with tax settles it.
+        await OkAsync<CheckOutResponse>(await admin.PostAsJsonAsync($"{Desk}/{id}/check-out", new CheckOutRequest
+        {
+            Settlements = [new SettlementRequest(window.FolioId, window.WindowNumber, PaymentMethod.Cash, window.Balance + target.TotalWithTax)],
+        }, Ct));
     }
 
     [Fact]

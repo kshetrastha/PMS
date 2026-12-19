@@ -53,7 +53,7 @@
                 </div>
             </div>
             <div class="card mb-3">
-                <div class="card-header">3. Identity document</div>
+                <div class="card-header">3. Identity document (main guest)</div>
                 <div class="card-body row g-2">
                     <div class="col-md-3">
                         <label asp-for="Document.Type" class="form-label">Type</label>
@@ -65,8 +65,9 @@
                     <div class="col-12 form-text">Leave empty for a guest whose valid document is on file. Upload the scan on the guest's page afterwards.</div>
                 </div>
             </div>
+            <partial name="_Companions" model="Model" />
             <div class="card mb-3">
-                <div class="card-header">4. Room</div>
+                <div class="card-header">5. Room</div>
                 <div class="card-body">
                     <label asp-for="RoomId" class="form-label"></label>
                     <input asp-for="RoomId" class="form-control" type="hidden" />
@@ -74,7 +75,7 @@
                 </div>
             </div>
             <div class="card mb-3">
-                <div class="card-header">5. Payment</div>
+                <div class="card-header">6. Payment</div>
                 <div class="card-body row g-2">
                     <div class="col-md-4">
                         <label asp-for="Payment" class="form-label"></label>
@@ -98,13 +99,14 @@
         </div>
         <div class="col-lg-4">
             <div class="card position-sticky" style="top: 1rem">
-                <div class="card-header">6. Summary</div>
+                <div class="card-header">7. Summary</div>
                 <div class="card-body small">
                     <dl class="row mb-3">
                         <dt class="col-5">Guest</dt><dd class="col-7" data-pms-summary-out="guest">–</dd>
                         <dt class="col-5">Room type</dt><dd class="col-7" data-pms-summary-out="type">–</dd>
                         <dt class="col-5">Rate</dt><dd class="col-7" data-pms-summary-out="rate">–</dd>
                         <dt class="col-5">Nights</dt><dd class="col-7" data-pms-summary-out="nights">–</dd>
+                        <dt class="col-5">Adults + children</dt><dd class="col-7" data-pms-summary-out="party">–</dd>
                         <dt class="col-5">Quoted</dt><dd class="col-7" data-pms-summary-out="total">–</dd>
                         <dt class="col-5">Payment</dt><dd class="col-7" data-pms-summary-out="payment">–</dd>
                     </dl>
