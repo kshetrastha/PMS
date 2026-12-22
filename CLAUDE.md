@@ -122,6 +122,7 @@ dotnet ef migrations add <Name> -p src/Pms.Infrastructure -s src/Pms.Infrastruct
   - ProblemDetails toasts
   - `Pms.toast`/`Pms.confirm` (SweetAlert2)
   - Select2
+  - date and time pickers (flatpickr): use a plain `<input type="date|time|datetime-local">`. site.js turns it into a hidden input that keeps the name and ISO value, plus a text box `#<id>-picker`. After setting a value from script, call `_flatpickr.setDate` on it.
   - paged lists
 - **Antiforgery** is validated on every POST (global filter). Forms get the token from tag helpers, and AJAX gets it from the `request-verification-token` meta tag.
 - **Areas:** FrontDesk, Reservations, Rates, Guests, Billing, Housekeeping, Reports, Admin. The sidebar is `Navigation/Menu.cs`, filtered by the token's permissions.

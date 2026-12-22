@@ -4,6 +4,7 @@
  *  - Central AJAX error handling: 401 -> login, 403 -> message, 400/409/422/5xx -> toast
  *  - Pms.toast / Pms.confirm (SweetAlert2), Pms.modal (partial-view forms)
  *  - Paged lists: Razor-rendered _List partials refreshed by AJAX (pager, sort, filters, debounced search, pushState)
+ *  - Date and time pickers (flatpickr) on every date, time and datetime-local input
  *  - Responsive tables: labels cells so small screens can show one card per row
  *  - Select2, including AJAX sources backed by the API's paged endpoints (data-pms-select2-url)
  * jQuery only ever calls MVC actions on this origin; the MVC controllers call the API.
@@ -95,6 +96,161 @@
         });
     };
 
+    // ---- Date and time pickers (flatpickr) --------------------------------------
+    // Every <input type="date|time|datetime-local"> gets one; views need nothing extra, and without JS the browser's own picker works.
+    // The original input becomes hidden and keeps its name and ISO value, so forms post what they always did. The visible text box
+    // beside it shows "19 Dec 2026" or "15:00" (24-hour, as in the rest of the app) and can be typed into.
+    var pickerKinds = {
+        'date': { dateFormat: 'Y-m-d', altFormat: 'j M Y' },
+        'time': { dateFormat: 'H:i', altFormat: 'H:i', enableTime: true, noCalendar: true },
+        'datetime-local': { dateFormat: 'Y-m-d\\TH:i', altFormat: 'j M Y, H:i', enableTime: true }
+    };
+    var pickers = [];
+
+    function calendarDate(y, m, d, h, min) {
+        var date = new Date(y, m - 1, d, h || 0, min || 0);
+        return date.getMonth() === m - 1 && date.getDate() === d ? date : undefined;      // 31 Feb is not 3 Mar
+    }
+
+    // What people type: 19 Dec 2026, 19/12/2026, 19-12-26, 2026-12-19, each with an optional time; 15:00, 1500, 3pm, 3:30 pm.
+    function readTime(text) {
+        var m = /^(\d{1,2})(?:[:.]?(\d{2}))?(?::\d{2}(?:\.\d+)?)?\s*([ap])?\.?(?:m\.?)?$/i.exec(text);
+        if (!m) { return null; }
+        var h = +m[1], min = +(m[2] || 0), half = (m[3] || '').toLowerCase();
+        if (half && (h < 1 || h > 12)) { return null; }
+        if (half) { h = h % 12 + (half === 'p' ? 12 : 0); }
+        return h < 24 && min < 60 ? { h: h, min: min } : null;
+    }
+    function readDate(text, type, day) {
+        text = String(text).trim();
+        var time;
+        if (type === 'time') {
+            time = readTime(text);
+            return time ? new Date(new Date(day).setHours(time.h, time.min, 0, 0)) : undefined;
+        }
+        var months = 'janfebmaraprmayjunjulaugsepoctnovdec';
+        var m, y, mo, d;
+        if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+        else if ((m = /^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4}|\d{2})(?!\d)/.exec(text))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+        else if ((m = /^(\d{1,2})[ \-]?([a-z]{3})[a-z]*[ ,\-]*(\d{4}|\d{2})(?!\d)/i.exec(text))) {
+            d = +m[1]; mo = months.indexOf(m[2].toLowerCase()) / 3 + 1; y = +m[3];
+            if (mo < 1 || mo % 1) { return undefined; }
+        } else { return undefined; }
+        if (y < 100) { y += 2000; }
+        var rest = text.slice(m[0].length).replace(/^[T,\s]+/, '');
+        time = rest ? readTime(rest) : { h: 0, min: 0 };
+        return time ? calendarDate(y, mo, d, time.h, time.min) : undefined;
+    }
+
+    // Fixed to the viewport beside its field: above when there is no room below, and never off the screen.
+    function placePicker(fp) {
+        var box = fp._input.getBoundingClientRect(), cal = fp.calendarContainer;
+        var w = cal.offsetWidth, h = cal.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+        var top = box.bottom + 4;
+        if (top + h > vh - 4 && box.top - h - 4 >= 4) { top = box.top - h - 4; }
+        cal.style.top = Math.max(4, Math.min(top, vh - h - 4)) + 'px';
+        cal.style.left = Math.max(4, Math.min(box.left, vw - w - 4)) + 'px';
+        cal.style.right = 'auto';
+    }
+
+    function addPickerButtons(fp, input, type, day) {
+        var $foot = $('<div class="pms-picker-foot">');
+        if (!input.required && !input.hasAttribute('data-val-required')) {
+            $('<button type="button" class="btn btn-sm btn-link">').text('Clear')
+                .on('click', function () { fp.clear(); fp.close(); }).appendTo($foot);
+        }
+        if (type !== 'date') {
+            $('<button type="button" class="btn btn-sm btn-primary ms-auto">').text('Set').on('click', function () {
+                var shown = fp.selectedDates[0] ? fp.formatDate(fp.selectedDates[0], fp.config.altFormat) : '';
+                var typed = fp.altInput.value !== shown && readDate(fp.altInput.value, type, day);
+                if (typed) { fp.setDate(typed, true); fp.close(); return; }
+                var date = fp.selectedDates[0] ? new Date(fp.selectedDates[0]) : type === 'time' ? new Date(day) : null;
+                if (date) {                              // the time on show counts, even when nobody changed it
+                    date.setHours(+fp.hourElement.value, +fp.minuteElement.value, 0, 0);
+                    fp.setDate(date, true);
+                }
+                fp.close();
+            }).appendTo($foot);
+        }
+        if ($foot.children().length) { $foot.appendTo(fp.calendarContainer); }
+    }
+
+    function initPicker(input) {
+        var type = input.getAttribute('type');
+        var modalEl = input.closest('.modal');
+        var day = new Date();                            // a time picker stays on one day: flatpickr fails if its year changes
+        var min = input.getAttribute('min'), max = input.getAttribute('max');
+        var fp = window.flatpickr(input, $.extend({
+            altInput: true, allowInput: true, disableMobile: true, time_24hr: true, minuteIncrement: 5,
+            minDate: min || undefined, maxDate: max || undefined,
+            locale: { firstDayOfWeek: 1 },
+            appendTo: modalEl || document.body,          // inside the modal, or its focus trap takes the focus back
+            parseDate: function (text) { return readDate(text, type, day); },
+            errorHandler: function () { },               // text that is not a date clears the field
+            position: placePicker,
+            onReady: function (dates, text, instance) { addPickerButtons(instance, input, type, day); }
+        }, pickerKinds[type]));
+
+        var alt = fp.altInput;
+        alt.classList.add('pms-picker', type === 'time' ? 'pms-picker-time' : 'pms-picker-date');
+        alt.setAttribute('autocomplete', 'off');
+        if (!alt.placeholder) { alt.placeholder = type === 'time' ? 'hh:mm' : type === 'date' ? 'dd mmm yyyy' : 'dd mmm yyyy, hh:mm'; }
+        if (window.matchMedia('(pointer: coarse)').matches) { alt.setAttribute('inputmode', 'none'); }   // the picker, not the keyboard
+        ['aria-label', 'aria-describedby', 'title'].forEach(function (name) {
+            if (input.hasAttribute(name)) { alt.setAttribute(name, input.getAttribute(name)); }
+        });
+        if (input.id) {
+            alt.id = input.id + '-picker';
+            $('label').filter(function () { return this.htmlFor === input.id; }).attr('for', alt.id);
+        }
+        pickers.push(fp);
+    }
+
+    // Pickers follow the page: new inputs (modals, added rows) get one, and those whose input is gone are removed.
+    function syncPickers() {
+        if (!window.flatpickr) { return; }
+        pickers = pickers.filter(function (fp) {
+            if (fp.input.isConnected) { return true; }
+            fp.calendarContainer.remove();
+            fp.destroy();
+            return false;
+        });
+        document.querySelectorAll('input[type="date"], input[type="time"], input[type="datetime-local"]').forEach(initPicker);
+    }
+
+    // A script changed the hidden value: show it.
+    function refreshPickers($scope) {
+        $scope.find('input.flatpickr-input').each(function () {
+            if (this._flatpickr) { this._flatpickr.setDate(this.value || null, false); }
+        });
+    }
+
+    window.addEventListener('scroll', function (e) {
+        pickers.forEach(function (fp) {
+            if (fp.isOpen && !(e.target.nodeType === 1 && fp.calendarContainer.contains(e.target))) { placePicker(fp); }
+        });
+    }, true);
+
+    // Escape closes an open picker first, not the modal behind it.
+    window.addEventListener('keydown', function (e) {
+        var open = e.key === 'Escape' && pickers.filter(function (fp) { return fp.isOpen; })[0];
+        if (!open) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        open.close();
+    }, true);
+    $(document).on('hide.bs.modal', function () { pickers.forEach(function (fp) { fp.close(); }); });
+
+    // Client validation skips hidden inputs; a picker's hidden input counts when its text box is on show.
+    if ($.validator) {
+        $.validator.setDefaults({
+            ignore: function () {
+                var shown = this._flatpickr ? this._flatpickr.altInput : this;
+                return $(shown).is(':hidden');
+            }
+        });
+    }
+
     // ---- Modal forms (PartialView loaded by AJAX) ------------------------------
     var $modal = $('#pms-modal');
     var modal = $modal.length ? window.bootstrap.Modal.getOrCreateInstance($modal[0]) : null;
@@ -105,6 +261,7 @@
         var $form = $content.find('form');
         $form.removeData('validator').removeData('unobtrusiveValidation');
         if ($.validator && $.validator.unobtrusive) { $.validator.unobtrusive.parse($form); }
+        syncPickers();
         Pms.initSelect2($content);
     }
 
@@ -189,7 +346,7 @@
     // so a new search keeps the current sort.
     function syncFilter(container, url) {
         var params = new URL(url, window.location.href).searchParams;
-        $('form[data-pms-list-filter="' + container + '"]').find('input[type=hidden][name]').each(function () {
+        $('form[data-pms-list-filter="' + container + '"]').find('input[type=hidden][name]:not(.flatpickr-input)').each(function () {
             $(this).val(params.get(this.name) || '');
         });
     }
@@ -227,7 +384,7 @@
         e.preventDefault();
         submitFilter($(this));
     });
-    $(document).on('change', 'form[data-pms-list-filter] select', function () {
+    $(document).on('change', 'form[data-pms-list-filter] select, form[data-pms-list-filter] input.flatpickr-input', function () {
         submitFilter($(this).closest('form'));
     });
 
@@ -247,6 +404,7 @@
             $('form[data-pms-list-filter="' + container + '"]').find('input[name], select[name]').each(function () {
                 $(this).val(params.get(this.name) || '');
             });
+            refreshPickers($('form[data-pms-list-filter="' + container + '"]'));
             Pms.list.load(container, window.location.pathname + window.location.search, false);
         });
     });
@@ -294,13 +452,13 @@
 
     function stackTables() { document.querySelectorAll('table.table').forEach(stackTable); }
 
-    // Lists, modals and added form rows arrive later: label them before the next paint.
-    function watchTables() {
+    // Lists, modals and added form rows arrive later: label them, and give them pickers, before the next paint.
+    function watchContent() {
         var queued = false;
         new MutationObserver(function () {
             if (queued) { return; }
             queued = true;
-            window.requestAnimationFrame(function () { queued = false; stackTables(); });
+            window.requestAnimationFrame(function () { queued = false; stackTables(); syncPickers(); });
         }).observe(document.body, { childList: true, subtree: true });
     }
 
@@ -352,8 +510,9 @@
         }
         Pms.initSelect2(document);
         localTimes(document);
+        syncPickers();
         stackTables();
-        watchTables();
+        watchContent();
         showActiveTab();
         $('[data-pms-flash]').each(function () { Pms.success($(this).data('pms-flash')); });
     });

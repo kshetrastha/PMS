@@ -12,6 +12,7 @@
     { "library": "chart.js@4.6.3", "destination": "wwwroot/lib/chart.js/", "files": [ "dist/chart.umd.min.js" ] },
     { "library": "sweetalert2@11.26.28", "destination": "wwwroot/lib/sweetalert2/", "files": [ "dist/sweetalert2.all.min.js" ] },
     { "library": "@microsoft/signalr@10.0.11", "destination": "wwwroot/lib/signalr/", "files": [ "dist/browser/signalr.min.js" ] },
+    { "library": "flatpickr@4.6.13", "destination": "wwwroot/lib/flatpickr/", "files": [ "dist/flatpickr.min.js", "dist/flatpickr.min.css" ] },
     { "library": "sortablejs@1.15.6", "destination": "wwwroot/lib/sortablejs/", "files": [ "Sortable.min.js" ] }
   ]
 }

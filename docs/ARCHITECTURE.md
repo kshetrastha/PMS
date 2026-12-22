@@ -200,7 +200,7 @@ Pms.Api: authentication (JWT + stamp check | API key) -> [HasPermission] -> Prop
 
 **Client libraries** come from LibMan (jsDelivr, exact versions) into `wwwroot/lib`:
 - jQuery 3.8, jQuery Validation and unobtrusive, Bootstrap 5.3, Bootstrap Icons
-- Select2 4.2 with the BS5 theme, Chart.js 4.6, SweetAlert2 11, and the SignalR client 10.0
+- Select2 4.2 with the BS5 theme, flatpickr 4.6 (dates and times), Chart.js 4.6, SweetAlert2 11, and the SignalR client 10.0
 
 **Areas.**
 - FrontDesk, Reservations, Rates, Guests, Billing, Housekeeping and Reports are placeholders.
