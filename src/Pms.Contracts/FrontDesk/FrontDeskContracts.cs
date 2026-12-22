@@ -58,7 +58,7 @@ public sealed record CheckInRequest
 {
     public List<VerifiedDocument> VerifiedDocuments { get; init; } = [];
     public PreAuthorizationRequest? PreAuthorization { get; init; }
-    /// <summary>Check in to a room that is not ready (needs frontdesk.roomassign and a reason).</summary>
+    /// <summary>Check in to a room that is not ready (needs frontdesk.override and a reason).</summary>
     public bool Force { get; init; }
     public string? ForceReason { get; init; }
     /// <summary>Early check-in fee: empty takes the suggested fee; lower needs folio.adjust and a waiver reason.</summary>
@@ -117,6 +117,8 @@ public sealed record CheckOutRequest
     /// <summary>Late check-out fee: empty takes the suggested fee; lower needs folio.adjust and a waiver reason.</summary>
     public decimal? Fee { get; init; }
     public string? FeeWaiverReason { get; init; }
+    /// <summary>Let the guest leave with a balance due (needs frontdesk.override). The unpaid folio stays open.</summary>
+    public string? BalanceOverrideReason { get; init; }
 }
 
 public sealed record ExpressCheckOutRequest(string? EarlyDepartureReason, decimal? Fee = null, string? FeeWaiverReason = null);

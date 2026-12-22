@@ -6,7 +6,7 @@ using Pms.Domain.Rooms;
 namespace Pms.Infrastructure.Persistence.Seeding;
 
 /// <summary>
-/// Development demo data for the default property: 8 amenities, 5 room attributes, 3 room types and 30 rooms on floors 1–3.
+/// Development demo data for the default property: 8 amenities, 5 room attributes, 4 room types and 30 rooms on floors 1–3.
 /// Runs only when that property has no room types yet. Runs as the System actor, which may write with an explicit PropertyId.
 /// </summary>
 internal static class DemoDataSeeder
@@ -58,13 +58,14 @@ internal static class DemoDataSeeder
         var deluxe = Type("DLX", "Deluxe King", new(2, 2, 3, 2), 320m, 240m, "1 King", 32m, 20, "WIFI", "AC", "TV", "KETTLE", "MINIBAR", "SAFE");
         var suite = Type("STE", "Executive Suite", new(4, 2, 4, 2), 580m, 450m, "1 King + sofa bed", 55m, 30,
             "WIFI", "AC", "TV", "KETTLE", "MINIBAR", "SAFE", "BATHTUB", "BALCONY");
-        db.RoomTypes.AddRange(standard, deluxe, suite);
+        var family = Type("FAM", "Family Room", new(4, 3, 5, 2), 420m, 320m, "2 Queens", 42m, 25, "WIFI", "AC", "TV", "KETTLE", "MINIBAR", "SAFE");
+        db.RoomTypes.AddRange(standard, deluxe, family, suite);
 
         Guid Attr(string c) => attributes.Single(a => a.Code == c).Id;
         for (var floor = 1; floor <= 3; floor++)
         for (var n = 1; n <= 10; n++)
         {
-            var type = floor == 3 ? (n <= 4 ? suite : deluxe) : floor == 2 ? (n <= 5 ? deluxe : standard) : standard;
+            var type = floor == 3 ? (n <= 4 ? suite : n >= 8 ? family : deluxe) : floor == 2 ? (n <= 5 ? deluxe : standard) : standard;
             var room = new Room(pid, $"{floor}{n:00}", floor, type.Id);
             var attrs = new List<Guid>();
             if (n >= 8) attrs.Add(Attr("SEAVIEW"));
@@ -77,6 +78,6 @@ internal static class DemoDataSeeder
         }
 
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Seeded demo room setup for property {Code}: 3 room types, 30 rooms", code);
+        logger.LogInformation("Seeded demo room setup for property {Code}: 4 room types, 30 rooms", code);
     }
 }

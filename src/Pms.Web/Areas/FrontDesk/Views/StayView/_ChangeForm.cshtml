@@ -1,0 +1,50 @@
+@model StayChangeViewModel
+<form method="post" asp-action="Change" data-pms-modal-form data-stay-change novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Change dates or room</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="LineId" /><input type="hidden" asp-for="Version" />
+        <input type="hidden" asp-for="ExpectedTotal" /><input type="hidden" asp-for="Confirm" data-stay-confirm />
+        <p class="mb-3">@Model.Title</p>
+        @if (Model.RoomCount > 1) { <div class="alert alert-info py-2 small">This booking has @Model.RoomCount rooms. New dates apply to all of them; the room only to this one.</div> }
+        <div class="row g-3">
+            <div class="col-sm-6"><label asp-for="Arrival" class="form-label"></label>
+                @if (Model.InHouse || !Model.DatesAllowed) { <input type="hidden" asp-for="Arrival" type="hidden" value="@Model.Arrival?.ToString("yyyy-MM-dd")" /><p class="form-control-plaintext">@Model.Arrival?.ToString("d MMM yyyy")</p> }
+                else { <input asp-for="Arrival" type="date" class="form-control" /> }
+                <span asp-validation-for="Arrival" class="text-danger small"></span></div>
+            <div class="col-sm-6"><label asp-for="Departure" class="form-label"></label>
+                @if (!Model.DatesAllowed) { <input type="hidden" asp-for="Departure" type="hidden" value="@Model.Departure?.ToString("yyyy-MM-dd")" /><p class="form-control-plaintext">@Model.Departure?.ToString("d MMM yyyy")</p> }
+                else { <input asp-for="Departure" type="date" class="form-control" /> }
+                <span asp-validation-for="Departure" class="text-danger small"></span></div>
+            <div class="col-sm-6"><label asp-for="RoomId" class="form-label"></label>
+                <select asp-for="RoomId" asp-items="Model.Rooms" class="form-select" disabled="@(!Model.RoomAllowed)"><option value="">No room yet</option></select>
+                @if (!Model.RoomAllowed) { <input type="hidden" name="RoomId" value="@Model.RoomId" /> }
+                <span asp-validation-for="RoomId" class="text-danger small"></span></div>
+            <div class="col-sm-6"><label asp-for="Rate" class="form-label"></label>
+                <select asp-for="Rate" class="form-select"><option value="Reprice">Price it as the new type</option><option value="Keep">Keep the booked price</option></select></div>
+            <div class="col-12"><label asp-for="Reason" class="form-label"></label><input asp-for="Reason" class="form-control" maxlength="500" /><span asp-validation-for="Reason" class="text-danger small"></span></div>
+        </div>
+        <div data-stay-preview>
+        @if (Model.Preview is { } p)
+        {
+            <table class="table table-sm mt-3 mb-2 stay-compare">
+                <thead><tr><th></th><th>Now</th><th>After</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Dates</th><td>@p.OldDates</td><td>@p.NewDates</td></tr>
+                    <tr><th scope="row">Room</th><td>@p.OldRoom</td><td>@p.NewRoom</td></tr>
+                    <tr><th scope="row">Total</th><td>@p.OldTotal</td><td><strong>@p.NewTotal</strong></td></tr>
+                </tbody>
+            </table>
+            <p class="mb-2">Price change: <strong data-stay-difference class="@(p.Change > 0m ? "text-danger" : p.Change < 0m ? "text-success" : "")">@p.Difference</strong></p>
+            @foreach (var w in p.Warnings) { <div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>@w</div> }
+        }
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" data-stay-submit data-check="Check the price">@(Model.Confirm ? "Save the change" : "Check the price")</button>
+    </div>
+</form>

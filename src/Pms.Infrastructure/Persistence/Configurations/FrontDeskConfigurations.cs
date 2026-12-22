@@ -30,6 +30,8 @@ internal sealed class CheckOutRecordConfiguration : IEntityTypeConfiguration<Che
         b.Property(x => x.EarlyDepartureReason).HasMaxLength(500);
         b.Property(x => x.InvoiceNumbers).HasMaxLength(1000);
         b.Property(x => x.FeeWaiverReason).HasMaxLength(500);
+        b.Property(x => x.OverriddenBalance).HasPrecision(18, 2);
+        b.Property(x => x.BalanceOverrideReason).HasMaxLength(500);
         b.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Reservation>().WithMany().HasForeignKey(x => x.ReservationId).OnDelete(DeleteBehavior.Restrict);
     }

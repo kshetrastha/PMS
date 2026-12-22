@@ -1424,6 +1424,11 @@ namespace Pms.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BalanceOverrideReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("balance_override_reason");
+
                     b.Property<DateTime>("CheckedOutAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("checked_out_at_utc");
@@ -1464,6 +1469,11 @@ namespace Pms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("invoice_numbers");
+
+                    b.Property<decimal?>("OverriddenBalance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("overridden_balance");
 
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid")
@@ -8192,6 +8202,10 @@ namespace Pms.Infrastructure.Persistence.Migrations
                     b.Property<int>("Adults")
                         .HasColumnType("integer")
                         .HasColumnName("adults");
+
+                    b.Property<DateOnly?>("AssignedRoomFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("assigned_room_from");
 
                     b.Property<Guid?>("AssignedRoomId")
                         .HasColumnType("uuid")

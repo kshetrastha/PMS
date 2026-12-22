@@ -63,6 +63,12 @@ jobs:
       - name: Integration tests (PostgreSQL 18)
         run: dotnet test --project tests/Pms.IntegrationTests -c Release --no-build
 
+      # The runner image has Chrome and its driver files come with the package, so no browser is downloaded.
+      - name: Browser tests (Stay View)
+        run: dotnet test --project tests/Pms.E2ETests -c Release --no-build
+        env:
+          PMS_E2E_CHANNEL: chrome
+
       - run: mkdir -p artifacts
 
       - name: Migrations match the model

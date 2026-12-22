@@ -359,4 +359,16 @@ public class RateCalculatorTests
         q.Cancellation.Penalty.ShouldBe(300m);
         q.Cancellation.NoShowPenalty.ShouldBe(900m);
     }
+
+    [Fact]
+    public void A_complimentary_room_is_free_whatever_the_minimum_rate_and_only_fixed_taxes_remain()
+    {
+        var room = Room(minimum: 200m);
+        var plan = Plan(room, price: 300m);
+        plan.SetRoomUse(RoomUse.Complimentary);
+        var quote = RateCalculator.Quote(Data(plan, room, taxes: [Percent("SST", 8m, 10, ChargeCategory.Room, inclusive: false), TourismTax()]), Stay(nights: 2, adults: 3));
+        quote.TotalPrice.ShouldBe(0m);
+        quote.Nights.ShouldAllBe(n => n.RoomRevenue == 0m && !n.FloorApplied);
+        quote.Total.ShouldBe(20m); // tourism tax, 10 a night
+    }
 }

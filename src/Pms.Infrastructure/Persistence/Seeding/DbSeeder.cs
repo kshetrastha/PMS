@@ -37,7 +37,8 @@ public sealed class DbSeeder(
     Application.Features.Guests.ISensitiveDataProtector protector, IDateTimeProvider clock,
     Web.PropertyContext propertyContext, Application.Features.Rates.IRateQuoteService quotes, IBusinessDateProvider businessDates,
     Application.Features.Billing.IBillingDemoSeeder billingDemo, Application.Features.FrontDesk.IFrontDeskDemoSeeder frontDeskDemo,
-    Application.Features.Housekeeping.IHousekeepingDemoSeeder housekeepingDemo, Application.Features.Reporting.IReportingDemoSeeder reportingDemo)
+    Application.Features.Housekeeping.IHousekeepingDemoSeeder housekeepingDemo, Application.Features.Reporting.IReportingDemoSeeder reportingDemo,
+    Application.Features.StayView.IStayViewDemoSeeder stayViewDemo)
 {
     public async Task SeedAsync(CancellationToken ct = default)
     {
@@ -52,13 +53,13 @@ public sealed class DbSeeder(
             await DemoGuestsSeeder.SeedAsync(db, options.Value, protector, clock.UtcNow, logger, ct);
             if (options.Value.DemoReservations)
             {
-                await DemoReservationsSeeder.SeedAsync(db, options.Value, propertyContext, quotes, businessDates, clock, logger, ct);
-                await SeedDemoBillingAsync(ct);
+                var fresh = await DemoReservationsSeeder.SeedAsync(db, options.Value, propertyContext, quotes, businessDates, clock, logger, ct);
+                await SeedDemoBillingAsync(fresh, ct);
             }
         }
     }
 
-    private async Task SeedDemoBillingAsync(CancellationToken ct)
+    private async Task SeedDemoBillingAsync(bool fillCalendar, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(options.Value.DefaultPropertyCode)) return;
         var code = options.Value.DefaultPropertyCode.Trim().ToUpperInvariant();
@@ -74,6 +75,8 @@ public sealed class DbSeeder(
             if (desk > 0) logger.LogInformation("Seeded demo front desk data ({Changes} changes)", desk);
             var hk = await housekeepingDemo.SeedAsync(pid.Value, ct);
             if (hk > 0) logger.LogInformation("Seeded demo housekeeping data ({Changes} changes)", hk);
+            if (fillCalendar && await stayViewDemo.SeedAsync(pid.Value, ct) is > 0 and var calendar)
+                logger.LogInformation("Seeded demo Stay View data ({Changes} changes)", calendar);
             var reports = await reportingDemo.SeedAsync(pid.Value, ct);
             if (reports > 0) logger.LogInformation("Seeded demo reporting data ({Changes} items)", reports);
         }

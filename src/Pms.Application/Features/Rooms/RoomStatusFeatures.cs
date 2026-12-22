@@ -68,15 +68,16 @@ internal sealed class SetRoomStatusCommandValidator : AbstractValidator<SetRoomS
     }
 }
 
-internal sealed class SetRoomStatusCommandHandler(IPmsDbContext db, RoomBlocks blocks) : IRequestHandler<SetRoomStatusCommand, Guid>
+internal sealed class SetRoomStatusCommandHandler(IPmsDbContext db, RoomBlocks blocks, Reservations.ITransactionRunner tx) : IRequestHandler<SetRoomStatusCommand, Guid>
 {
-    public async Task<Guid> Handle(SetRoomStatusCommand request, CancellationToken cancellationToken)
-    {
-        var d = request.Data;
-        var period = await blocks.BlockAsync(request.RoomId, (DomainStatus)(int)d.Status, d.StartDate, d.EndDate, d.Reason, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
-        return period.Id;
-    }
+    public Task<Guid> Handle(SetRoomStatusCommand request, CancellationToken cancellationToken) =>
+        tx.RunAsync(async ct =>
+        {
+            var d = request.Data;
+            var period = await blocks.BlockAsync(request.RoomId, (DomainStatus)(int)d.Status, d.StartDate, d.EndDate, d.Reason, ct);
+            await db.SaveChangesAsync(ct);
+            return period.Id;
+        }, cancellationToken);
 }
 
 public sealed record ReleaseRoomStatusCommand(Guid RoomId, Guid PeriodId, string? Note) : IRequest, IRequirePermission

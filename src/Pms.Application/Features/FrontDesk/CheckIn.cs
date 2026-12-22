@@ -100,7 +100,7 @@ internal sealed class CheckInService(
         var dirty = f.Lines.Where(l => l.RoomId is { } r && f.Rooms.TryGetValue(r, out var d) && !d.OutOfOrder && !d.Occupied && !d.Ready)
             .Select(l => l.RoomNumber).ToList();
         Add(FrontDeskErrorCodes.RoomNotReady, "Rooms ready", dirty.Count == 0 || request?.Force == true,
-            $"Room {string.Join(", ", dirty)} is not clean yet. Check in anyway with force (and a reason).", overridable: true);
+            $"Room {string.Join(", ", dirty)} is not clean yet. A manager can check in anyway with a reason.", overridable: true);
 
         var verified = request?.VerifiedDocuments ?? [];
         var missing = new List<string>();
@@ -146,7 +146,7 @@ internal sealed class CheckInService(
         await folios.Locks.LockRoomsAsync(roomIds, ct);
         if (request.Force)
         {
-            if (!await permissions.HasPermissionAsync(Permissions.FrontDesk.RoomAssign, ct)) throw new ForbiddenAccessException(Permissions.FrontDesk.RoomAssign);
+            if (!await permissions.HasPermissionAsync(Permissions.FrontDesk.Override, ct)) throw new ForbiddenAccessException(Permissions.FrontDesk.Override);
             if (string.IsNullOrWhiteSpace(request.ForceReason))
                 throw new ValidationException([new FluentValidation.Results.ValidationFailure(nameof(CheckInRequest.ForceReason), "Give the reason for checking in to a room that is not ready.")]);
         }

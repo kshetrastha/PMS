@@ -39,12 +39,13 @@ public sealed class RoomStatusHub(IPropertyAccessService access) : Hub
 /// <summary>Sends committed changes to the property's group. Failures are logged by the caller and never fail the request.</summary>
 public sealed class HubRealtimePublisher(IHubContext<RoomStatusHub> hub) : IRealtimePublisher
 {
-    public async Task PublishAsync(Guid propertyId, IReadOnlyList<RoomStatusDto> rooms, bool tasksChanged, bool ticketsChanged,
+    public async Task PublishAsync(Guid propertyId, IReadOnlyList<RoomStatusDto> rooms, bool tasksChanged, bool ticketsChanged, bool staysChanged,
         CancellationToken cancellationToken)
     {
         var group = hub.Clients.Group(RoomStatusHub.Group(propertyId));
         if (rooms.Count > 0) await group.SendAsync(RealtimeHub.RoomStatus, new RoomStatusRealtimeMessage(propertyId, rooms), cancellationToken);
         if (tasksChanged) await group.SendAsync(RealtimeHub.TasksChanged, new { propertyId }, cancellationToken);
         if (ticketsChanged) await group.SendAsync(RealtimeHub.TicketsChanged, new { propertyId }, cancellationToken);
+        if (staysChanged) await group.SendAsync(RealtimeHub.StaysChanged, new { propertyId }, cancellationToken);
     }
 }

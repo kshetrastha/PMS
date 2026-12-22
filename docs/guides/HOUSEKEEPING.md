@@ -14,6 +14,8 @@ The screen updates live: when the front desk checks a guest out, the room turns 
 
 **Status history** on a room shows who changed it and when.
 
+**Stay View** (under Front desk) shows who arrives and leaves in each room over the next days. You see names, but no phone numbers or prices. Click the label beside a room to change its status.
+
 ## Attendants: My tasks
 
 1. Open **My tasks**. You see the rooms assigned to you today, in order. Each card shows the task type and its priority.

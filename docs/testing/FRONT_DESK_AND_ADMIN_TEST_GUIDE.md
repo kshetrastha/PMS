@@ -115,7 +115,7 @@ Sign in as **`t.front`** (FrontOffice) unless a step says otherwise.
 |---|---|---|---|
 | 1 | Try to check in a **future** arrival (tomorrow's list, row **Check in**). | Refused: check-in needs the arrival date. | ☐ |
 | 2 | Try to check in an arrival with **no room**. | Pre-check *Room* fails and **Check in** stays unavailable. | ☐ |
-| 3 | Try to check in an arrival whose room is **dirty**. | Pre-check fails. **Check in although a room is not clean** appears for users with the room-assign right, and needs a reason; the reason is stored with the check-in. Without the room-assign right the option is not offered (and the API returns 403). | ☐ |
+| 3 | Try to check in an arrival whose room is **dirty**. | Pre-check fails. As a manager, **Check in although a room is not clean** appears and needs a reason, which is stored with the check-in. For a front desk agent it does not appear, and the API refuses it (403). | ☐ |
 | 4 | **Early check-in:** if the current time is before the property's check-in time (Property settings, *Check-in time*), check in today's arrival. | When early check-in is allowed, the page shows **Early check-in fee: MYR …**, and the fee posts to the folio (code 1040). When it is switched off (Housekeeping settings), check-in is refused with "Check-in starts at HH:mm". | ☐ |
 
 ### FD-06 Walk-in

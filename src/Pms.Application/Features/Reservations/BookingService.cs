@@ -67,9 +67,20 @@ internal sealed class BookingService(
                 throw new DomainException("A reason is required to set a night's price by hand.");
         }
 
+        await RequireComplimentaryAsync(priced.Select(p => p.Plan.RatePlanId), ct);
+
         var currencies = priced.Select(p => p.Quote.CurrencyCode).Distinct().ToList();
         if (currencies.Count > 1) throw new DomainException("All rooms of a reservation must use rate plans in the same currency.");
         return restrictionOverridden;
+    }
+
+    /// <summary>Giving nights away on a complimentary plan needs rates.override, like any price set by hand.</summary>
+    public async Task RequireComplimentaryAsync(IEnumerable<Guid> ratePlanIds, CancellationToken ct)
+    {
+        var ids = ratePlanIds.Distinct().ToList();
+        if (ids.Count == 0 || !await db.RatePlans.AnyAsync(p => ids.Contains(p.Id) && p.RoomUse == Domain.Rates.RoomUse.Complimentary, ct)) return;
+        if (!await permissions.HasPermissionAsync(Permissions.Rates.Override, ct))
+            throw new ForbiddenAccessException(Permissions.Rates.Override);
     }
 
     /// <summary>

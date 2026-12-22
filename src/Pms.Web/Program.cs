@@ -148,6 +148,7 @@ public class Program
                      (s, c) => s.AddHttpClient<AmenitiesApiClient>(c),
                      (s, c) => s.AddHttpClient<RoomAttributesApiClient>(c),
                      (s, c) => s.AddHttpClient<RoomsApiClient>(c),
+                     (s, c) => s.AddHttpClient<StayViewApiClient>(c),
                      (s, c) => s.AddHttpClient<RatesApiClient>(c),
                      (s, c) => s.AddHttpClient<GuestsApiClient>(c),
                      (s, c) => s.AddHttpClient<ReservationsApiClient>(c),

@@ -98,7 +98,7 @@
                     </div>
                 </div>
             </div>
-            @if (Model.Checks.Any(c => !c.Passed && c.Overridable) && Model.Rights.Assign)
+            @if (Model.Checks.Any(c => !c.Passed && c.Overridable) && Model.Rights.Override)
             {
                 <div class="card mb-3 border-warning">
                     <div class="card-body">

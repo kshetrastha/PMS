@@ -40,7 +40,7 @@ internal sealed class RoomAssigner(
 
         var candidates = desk.Where(d => !d.OutOfOrder && !taken.Contains(d.Room.Id) && alsoTaken?.Contains(d.Room.Id) != true
                                          && (includeUpgrades || d.Room.RoomTypeId == line.RoomTypeId)
-                                         && !(d.Occupied && d.OccupiedByReservationId != res.Id))
+                                         && !(arrivalToday && d.Occupied && d.OccupiedByReservationId != res.Id))
             .ToList();
         var maxFloor = desk.Count == 0 ? 0 : desk.Max(d => d.Room.Floor);
         var ranked = RoomSuggestionRules.Rank(candidates.Select(d => new RoomCandidate(d.Room.Id, d.Room.RoomNumber, d.Room.Floor, d.Room.RoomTypeId,
@@ -72,10 +72,10 @@ internal sealed class RoomAssigner(
             throw new ConflictException($"Room {number} is out of order during this stay ({desk.StatusReason}).", FrontDeskErrorCodes.RoomUnavailable);
         if ((await deskRooms.TakenAsync(res.Arrival, res.Departure, line.Id, ct)).Contains(roomId))
             throw new ConflictException($"Room {number} is already assigned to another stay on these dates.", FrontDeskErrorCodes.RoomUnavailable);
-        if (desk.Occupied && desk.OccupiedByReservationId != res.Id)
-            throw new ConflictException($"Room {number} is occupied.", FrontDeskErrorCodes.RoomUnavailable);
 
         var warnings = new List<string>();
+        // TakenAsync has ruled out overlapping nights, so whoever is in the room now leaves first (or is overdue). Check-in waits until it is vacant.
+        if (arrivalToday && desk.Occupied && desk.OccupiedByReservationId != res.Id) warnings.Add($"Room {number} is still occupied by a departing guest.");
         if (desk.OutOfService) warnings.Add($"Room {number} is out of service: {desk.StatusReason}.");
         if (arrivalToday && !desk.Ready)
         {

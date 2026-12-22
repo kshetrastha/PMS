@@ -1,0 +1,22 @@
+@model StayPaymentViewModel
+<form method="post" asp-action="Payment" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@(Model.Deposit ? "Take a deposit" : "Add a payment")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" />
+        <p>Balance due: <strong>@Model.Balance</strong></p>
+        <div class="row g-3">
+            <div class="col-sm-6"><label asp-for="Method" class="form-label"></label><select asp-for="Method" asp-items="Model.Methods" class="form-select" data-stay-method></select></div>
+            <div class="col-sm-6"><label asp-for="Amount" class="form-label"></label><input asp-for="Amount" type="number" step="0.01" min="0.01" class="form-control" value="@(Model.Amount is { } a ? StayFormat.Number(a) : null)" /><span asp-validation-for="Amount" class="text-danger small"></span></div>
+            <div class="col-12" data-stay-card hidden><label asp-for="CardToken" class="form-label"></label><input asp-for="CardToken" class="form-control" autocomplete="off" /><div class="form-text">From the card terminal. Never type a card number here.</div></div>
+            <div class="col-12"><label asp-for="Reference" class="form-label"></label><input asp-for="Reference" class="form-control" /></div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary">Record payment</button>
+    </div>
+</form>

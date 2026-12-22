@@ -240,7 +240,7 @@ internal sealed class UpdateReservationCommandHandler(ReservationUpdater updater
             if (res.Version != d.Version) throw new ConflictException("This reservation was changed by someone else. Reload and try again.");
             if (!res.IsModifiable) throw new DomainException($"A {res.Status} reservation cannot be changed.", ReservationErrorCodes.NotModifiable);
 
-            await updater.ApplyAsync(propertyId, res, d, ct);
+            await updater.ApplyAsync(propertyId, res, d, keepRooms: true, ct);
             await db.SaveChangesAsync(ct);
             return Unit.Value;
         }, cancellationToken);
@@ -248,9 +248,11 @@ internal sealed class UpdateReservationCommandHandler(ReservationUpdater updater
 }
 
 /// <summary>Applies a modification to a loaded reservation (no SaveChanges). Shared with the channel manager interface.</summary>
-internal sealed class ReservationUpdater(IPmsDbContext db, BookingService booking, IBusinessDateProvider businessDates, ICurrentUser currentUser)
+internal sealed class ReservationUpdater(IPmsDbContext db, BookingService booking, IBusinessDateProvider businessDates, ICurrentUser currentUser,
+    FrontDesk.AssignedRooms assignedRooms)
 {
-    public async Task ApplyAsync(Guid propertyId, D.Reservation res, UpdateReservationRequest d, CancellationToken ct)
+    /// <param name="keepRooms">True (the desk): refuse when an assigned room is taken on the new dates. False (a channel): unassign it instead.</param>
+    public async Task ApplyAsync(Guid propertyId, D.Reservation res, UpdateReservationRequest d, bool keepRooms, CancellationToken ct)
     {
         var businessDate = await businessDates.GetBusinessDateAsync(propertyId, ct);
         var now = booking.Now;
@@ -283,6 +285,16 @@ internal sealed class ReservationUpdater(IPmsDbContext db, BookingService bookin
         var restrictionOverridden = await booking.CheckPricingRulesAsync(priced, new(d.OverbookReason, d.RestrictionOverrideReason, d.PriceOverrideReason, d.ExpectedTotal), ct);
         if (priced.Any(p => p.Quote.CurrencyCode != res.CurrencyCode)) throw new DomainException("All rooms of a reservation must use rate plans in the same currency.");
     
+        // Rooms before inventory nights: the same lock order as assignment and room moves.
+        if (res.Status == D.ReservationStatus.Confirmed)
+        {
+            foreach (var c in changes.Where(c => c.Room?.AssignedRoomId is not null && c.Room.RoomTypeId != c.Plan.RoomTypeId))
+                res.AssignRoom(c.Room!.Id, null); // another type was booked: the old room no longer fits
+            foreach (var room in removed.Where(r => r.AssignedRoomId is not null)) res.AssignRoom(room.Id, null);
+            if (datesChanged && keepRooms) await assignedRooms.EnsureFreeAsync(res, d.Arrival, d.Departure, ct);
+            else if (datesChanged) await assignedRooms.UnassignTakenAsync(res, d.Arrival, d.Departure, ct);
+        }
+
         var overbooked = false;
         if (takesMore)
         {
@@ -375,7 +387,7 @@ internal sealed class ConfirmReservationCommandValidator : AbstractValidator<Con
 
 internal sealed class ReservationStatusHandlers(
     IPmsDbContext db, BookingService booking, ITransactionRunner tx, IBusinessDateProvider businessDates, ICurrentUser currentUser,
-    WaitlistMatcher waitlist, Billing.IReservationBilling billing)
+    WaitlistMatcher waitlist, Billing.IReservationBilling billing, FrontDesk.AssignedRooms assignedRooms)
     : IRequestHandler<ConfirmReservationCommand, Unit>, IRequestHandler<CancelReservationCommand, CancellationQuoteResponse>,
       IRequestHandler<MarkNoShowCommand, Unit>, IRequestHandler<ReinstateReservationCommand, Unit>
 {
@@ -445,6 +457,7 @@ internal sealed class ReservationStatusHandlers(
             var sell = await booking.SellContextAsync(res.GroupId, res.ChannelId, ct);
             await booking.LockAndCheckAsync(propertyId, res.Arrival, res.Departure, needed, sell, new AvailabilityExclusions(ReservationId: res.Id), null, ct);
             res.Reinstate(request.Reason, businessDate);
+            await assignedRooms.UnassignTakenAsync(res, res.Arrival, res.Departure, ct);
             foreach (var t in needed.Keys) InventoryChanges.Record(db, propertyId, t, res.Arrival, res.Departure, "Reservation reinstated", booking.Now);
             await db.SaveChangesAsync(ct);
             return Unit.Value;

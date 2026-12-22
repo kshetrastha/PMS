@@ -37,7 +37,7 @@ public static class SystemRoles
         new Dictionary<string, (string, IReadOnlyList<string>)>
         {
             [FrontOffice] = ("Front desk agents", [
-                FrontDesk.Read, FrontDesk.CheckIn, FrontDesk.CheckOut, FrontDesk.WalkIn, FrontDesk.NoShow, FrontDesk.RoomAssign, FrontDesk.RoomMove,
+                StayView.Read, FrontDesk.Read, FrontDesk.CheckIn, FrontDesk.CheckOut, FrontDesk.WalkIn, FrontDesk.NoShow, FrontDesk.RoomAssign, FrontDesk.RoomMove,
                 Reservations.Read, Reservations.Create, Reservations.Update, Reservations.Cancel, Reservations.Groups, Reservations.Holds,
                 Guests.Read, Guests.Create, Guests.Update, Guests.IdentityRead,
                 Rates.Read, Taxes.Read,
@@ -48,6 +48,7 @@ public static class SystemRoles
                 Rooms.Read,
             ]),
             [Housekeeping] = ("Housekeeping staff and supervisors", [
+                StayView.Read,
                 Permissions.Housekeeping.Read, Permissions.Housekeeping.Update, Permissions.Housekeeping.Assign,
                 Permissions.Housekeeping.Inspect, Permissions.Housekeeping.RoomsOutOfOrder,
                 Permissions.Housekeeping.MaintenanceRead, Permissions.Housekeeping.MaintenanceCreate,

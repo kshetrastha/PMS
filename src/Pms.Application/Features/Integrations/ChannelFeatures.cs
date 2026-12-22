@@ -410,7 +410,7 @@ internal sealed class ReceiveChannelBookingCommandHandler(IPmsDbContext db, ICur
                 OverbookReason = ChannelRules.SoldByChannel, RestrictionOverrideReason = ChannelRules.SoldByChannel,
                 PriceOverrideReason = anyPrice ? ChannelRules.PriceByChannel : null, Reason = "Modified by the channel", Version = reservation.Version,
             };
-            await updater.ApplyAsync(propertyId, reservation, update, ct);
+            await updater.ApplyAsync(propertyId, reservation, update, keepRooms: false, ct);
             status = "modified";
         }
 

@@ -117,7 +117,10 @@ public static class RateCalculator
             var price = NightPrice(data, plan, date, input, leadDays, 0, warnings);
             if (input.ManualPrices is { } manual && manual.TryGetValue(date, out var set))
                 price = price with { Price = Round(set), OverridePrice = Round(set), OverrideReason = "Set by hand", FloorApplied = false };
-            var breakdown = Allocate(price.Price, plan.Components.Select(c => c.ToSpec()).ToList(), data.Taxes, plan.TaxInclusive, date,
+            // A complimentary room costs nothing, whatever the plan's prices, seasons or the room type's minimum rate say. Fixed taxes still apply.
+            var free = plan.RoomUse == RoomUse.Complimentary;
+            if (free) price = price with { Price = 0m, FloorApplied = false };
+            var breakdown = Allocate(price.Price, free ? [] : plan.Components.Select(c => c.ToSpec()).ToList(), data.Taxes, plan.TaxInclusive, date,
                 input.Arrival, i == 0, input.Adults + input.Children, input.Nationality, currency, warnings);
             nights.Add(price with { Components = breakdown.Components, Taxes = breakdown.Taxes, RoomRevenue = breakdown.RoomRevenue, Total = breakdown.Total });
         }

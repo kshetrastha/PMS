@@ -20,6 +20,9 @@ Only system administrators (role **Admin**) manage users, roles, API keys and in
 ## Approving exceptions
 
 - **Fees.** The front desk can charge the suggested early check-in or late check-out fee. Charging less, or waiving it, needs you, with a reason.
+- **Room not clean.** Only you can check a guest into a room that is not clean. Tick **Check in although a room is not clean** and give the reason.
+- **Leaving without paying.** In **Stay View** › **Check out**, choose to leave the balance unpaid and give the reason. The folio stays open, so the money can still be collected.
+- **Complimentary rooms.** **Stay View** › **New** › **Complimentary room**. The room price is zero. Services are charged as usual, and so are taxes set as a fixed amount per night.
 - **Price overrides.** A booking price below the rate needs a reason. It shows on the **Rate discrepancies** report.
 - **Void, adjust, refund** on a folio. These create new reversing or correcting lines. The original line stays visible. Nothing posted is ever edited or deleted.
 - **Shift differences** above the limit: **Shifts and sign-offs** › **Sign off**.

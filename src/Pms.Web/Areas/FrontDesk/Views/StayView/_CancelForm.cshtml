@@ -1,0 +1,22 @@
+@model StayReasonViewModel
+<form method="post" asp-action="Cancel" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">Cancel this booking</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" />
+        <p>@Model.Title</p>
+        @if (Model.Blocked is not null) { <div class="alert alert-warning py-2">@Model.Blocked</div> }
+        else
+        {
+            <p><strong>@Model.Penalty</strong></p>
+            <label asp-for="Reason" class="form-label"></label><input asp-for="Reason" class="form-control" /><span asp-validation-for="Reason" class="text-danger small"></span>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-danger" disabled="@(Model.Blocked is not null)">Cancel booking</button>
+    </div>
+</form>

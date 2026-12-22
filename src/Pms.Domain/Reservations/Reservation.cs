@@ -335,6 +335,25 @@ public class Reservation : BaseEntity, IPropertyScoped
         Departure = newDeparture;
     }
 
+    /// <summary>
+    /// Moves an in-house departure earlier (Stay View). The caller checks that no dropped night is posted. A departure of today means the guest
+    /// is due out now; check-out itself is a separate step.
+    /// </summary>
+    public void Shorten(DateOnly newDeparture, DateOnly businessDate)
+    {
+        if (Status != ReservationStatus.CheckedIn) throw new DomainException("Only an in-house stay can be shortened here; use Modify before arrival.",
+            "invalid_status_transition");
+        if (newDeparture >= Departure) throw new DomainException($"The new departure must be before the current departure ({Departure:yyyy-MM-dd}).", "invalid_range");
+        if (newDeparture < businessDate) throw new DomainException($"The departure cannot be before the business date ({businessDate:yyyy-MM-dd}).", "invalid_range");
+        if (newDeparture <= Arrival) throw new DomainException("A stay keeps at least one night. Check the guest out instead.", "invalid_range");
+        Departure = newDeparture;
+        foreach (var room in ActiveRooms)
+        {
+            room.DropNightsFrom(newDeparture);
+            room.SetLateCheckOut(null);
+        }
+    }
+
     /// <summary>Gives a range of nights new prices from another rate plan (split-rate stay, doc 3(c)-4).</summary>
     public void RepriceNights(Guid reservationRoomId, IReadOnlyList<ReservationNight> nights)
     {
@@ -439,6 +458,8 @@ public class ReservationRoom : BaseEntity, IPropertyScoped
     public Guid RatePlanId { get; private set; }
     /// <summary>Set by room assignment (Phase 6).</summary>
     public Guid? AssignedRoomId { get; private set; }
+    /// <summary>First night in <see cref="AssignedRoomId"/> after a mid-stay move; null when the guest has the room from arrival.</summary>
+    public DateOnly? AssignedRoomFrom { get; private set; }
     public int Adults { get; private set; }
     public int Children { get; private set; }
     public string CurrencyCode { get; private set; } = default!;
@@ -548,7 +569,11 @@ public class ReservationRoom : BaseEntity, IPropertyScoped
     public Money CancellationPenaltyAt(DateTime nowUtc) =>
         new(FreeCancellationUntilUtc is { } free && nowUtc > free ? CancellationPenalty ?? 0m : 0m, CurrencyCode);
 
-    internal void SetAssignedRoom(Guid? roomId) => AssignedRoomId = roomId;
+    internal void SetAssignedRoom(Guid? roomId)
+    {
+        AssignedRoomId = roomId;
+        AssignedRoomFrom = null;
+    }
 
     /// <summary>The booked room type before an upgrade (Phase 6); null when never changed at the desk.</summary>
     public Guid? OriginalRoomTypeId { get; private set; }
@@ -580,6 +605,7 @@ public class ReservationRoom : BaseEntity, IPropertyScoped
     internal void MoveTo(Guid roomId, Guid roomTypeId, DateOnly fromDate, string reason)
     {
         AssignedRoomId = roomId;
+        AssignedRoomFrom = fromDate;
         if (roomTypeId == RoomTypeId) return;
         OriginalRoomTypeId ??= RoomTypeId;
         UpgradeReason = reason.Length > 500 ? reason[..500] : reason;
@@ -604,6 +630,12 @@ public class ReservationRoom : BaseEntity, IPropertyScoped
             _nights.Add(n);
             last = n.Date;
         }
+        Recalculate();
+    }
+
+    internal void DropNightsFrom(DateOnly date)
+    {
+        _nights.RemoveAll(n => n.Date >= date);
         Recalculate();
     }
 

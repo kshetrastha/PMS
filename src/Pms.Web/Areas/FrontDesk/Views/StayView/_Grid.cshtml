@@ -1,0 +1,114 @@
+@model StayGridViewModel
+@{
+    string Nav(DateOnly? from, int days) => Url.Action("Index", Model.Route(from, days))!;
+    var step = Model.Days == 7 ? 7 : Model.Days == 15 ? 7 : 15;
+}
+<div class="stay-toolbar">
+    <div class="btn-group" role="group" aria-label="Move through the dates">
+        <a class="btn btn-outline-secondary" href="@Nav(Model.From.AddDays(-step), Model.Days)" data-pms-list-link aria-label="@step days earlier" title="@step days earlier"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <a class="btn btn-outline-secondary" href="@Nav(null, Model.Days)" data-pms-list-link>Today</a>
+        <a class="btn btn-outline-secondary" href="@Nav(Model.From.AddDays(step), Model.Days)" data-pms-list-link aria-label="@step days later" title="@step days later"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="btn-group" role="group" aria-label="Days shown">
+        @foreach (var d in StayGridViewModel.Ranges)
+        {
+            <a class="btn btn-outline-secondary @(d == Model.Days ? "active" : "")" href="@Nav(Model.From, d)" data-pms-list-link aria-current="@(d == Model.Days ? "true" : null)">@d days</a>
+        }
+    </div>
+    <form method="get" class="stay-filters" data-pms-list-filter="#stay-grid" aria-label="Date and filters">
+        <input type="hidden" name="days" value="@Model.Days" />
+        <div class="stay-date"><label class="visually-hidden" for="stay-from">First date</label><input type="date" id="stay-from" name="from" value="@Model.FromIso" class="form-control" required /></div>
+        <label class="visually-hidden" for="stay-type">Room type</label>
+        <select id="stay-type" name="roomTypeId" class="form-select" asp-items="Model.TypeOptions"><option value="">All room types</option></select>
+        <label class="visually-hidden" for="stay-floor">Floor</label>
+        <select id="stay-floor" name="floor" class="form-select" asp-items="Model.FloorOptions"><option value="">All floors</option></select>
+        <label class="visually-hidden" for="stay-status">Status</label>
+        <select id="stay-status" name="status" class="form-select" asp-items="Model.StatusOptions"><option value="">Any status</option></select>
+        @if (Model.Rights.Details)
+        {
+            <label class="visually-hidden" for="stay-source">Source</label>
+            <select id="stay-source" name="sourceOfBusinessId" class="form-select" asp-items="Model.SourceOptions"><option value="">Any source</option></select>
+        }
+        <noscript><button type="submit" class="btn btn-outline-secondary">Show</button></noscript>
+        @if (Model.Filtered) { <a class="btn btn-link px-1" href="@Url.Action("Index", new { from = Model.FromIso, days = Model.Days })" data-pms-list-link>Clear filters</a> }
+    </form>
+    @if (Model.Rights.Details)
+    {
+        <button type="button" class="btn btn-outline-secondary ms-auto" data-stay-unassigned-toggle aria-expanded="false" aria-controls="stay-unassigned">
+            <i class="bi bi-inbox me-1" aria-hidden="true"></i>Unassigned <span class="badge @(Model.UnassignedCount > 0 ? "text-bg-warning" : "text-bg-secondary")">@Model.UnassignedCount</span>
+        </button>
+    }
+</div>
+<div id="stay-unassigned" class="stay-unassigned" data-stay-unassigned hidden></div>
+<ul class="stay-legend" aria-label="Legend">
+    <li><span class="stay-key stay-reserved"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>Reserved</li>
+    <li><span class="stay-key stay-in"><i class="bi bi-key-fill" aria-hidden="true"></i></span>In house</li>
+    <li><span class="stay-key stay-out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></span>Checked out</li>
+    <li><span class="stay-key stay-block"><i class="bi bi-slash-circle" aria-hidden="true"></i></span>Out of order</li>
+    @if (Model.Rights.Details) { <li><span class="stay-due">Due</span>Payment due</li> }
+    <li><i class="bi bi-gift" aria-hidden="true"></i>Complimentary</li>
+    <li><i class="bi bi-people-fill" aria-hidden="true"></i>Group</li>
+    <li class="stay-legend-range">@Model.RangeText</li>
+</ul>
+@if (Model.Types.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-body-secondary py-5">
+        <i class="bi bi-calendar3 fs-1 d-block mb-2" aria-hidden="true"></i>
+        @if (Model.Filtered) { <p class="mb-0">No rooms match these filters.</p> } else { <p class="mb-0">This property has no active rooms yet.</p> }
+    </div></div>
+}
+else
+{
+<div class="stay-scroll @(Model.TodayColumn is null ? "" : "has-today")" data-stay-scroll data-from="@Model.FromIso" data-to="@Model.ToIso" data-days="@Model.Days" data-today="@Model.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
+     tabindex="0" role="region" aria-label="Rooms and bookings, @Model.RangeText" style="--days:@Model.Days;--today:@(Model.TodayColumn ?? 0)">
+    <div class="stay-inner stay-range-@Model.Days">
+        <div class="stay-line stay-head">
+            <div class="stay-side">Room</div>
+            <div class="stay-days">
+                @foreach (var d in Model.Columns)
+                {
+                    <div class="stay-day @(d.IsToday ? "is-today" : "") @(d.IsWeekend ? "is-weekend" : "")" title="@d.Full"><span>@d.Weekday</span><strong>@d.Day</strong>@if (d.IsToday) { <span class="visually-hidden">today</span> }</div>
+                }
+            </div>
+        </div>
+        @foreach (var t in Model.Types)
+        {
+            <section class="stay-type" data-stay-type="@t.Id" aria-label="@t.Name">
+                <div class="stay-line stay-type-head">
+                    <div class="stay-side"><button type="button" class="stay-toggle" data-stay-toggle aria-expanded="true" title="@t.Name (@t.Code)"><i class="bi bi-chevron-down" aria-hidden="true" aria-hidden="true"></i><span>@t.Name</span></button></div>
+                    <div class="stay-days" aria-label="Rooms left to sell">
+                        @for (var i = 0; i < t.Available.Count; i++)
+                        {
+                            var n = t.Available[i];
+                            <div class="stay-left @(n <= 0 ? "is-full" : "") @(Model.Columns[i].IsToday ? "is-today" : "")" title="@Model.Columns[i].Full: @(n < 0 ? $"{-n} overbooked" : $"{n} left")">@n</div>
+                        }
+                    </div>
+                </div>
+                <div data-stay-rows>
+                @foreach (var r in t.Rooms)
+                {
+                    <div class="stay-line stay-row" data-room="@r.RoomId" data-number="@r.Number">
+                        <div class="stay-side stay-room">
+                            <span class="stay-number" title="Floor @r.Floor">@r.Number</span>
+                            @if (r.DoNotDisturb) { <i class="bi bi-moon-stars small" title="Do not disturb" aria-hidden="true"></i> }
+                            @if (Model.Rights.Housekeeping)
+                            {
+                                <button type="button" class="stay-hk @r.CleaningCss" data-pms-modal="@Url.Action("RoomState", new { roomId = r.RoomId, room = r.Number, state = r.Cleaning is "Cleaning" ? "Dirty" : r.Cleaning })" title="Change the room status" aria-label="Room @r.Number is @r.Cleaning.ToLowerInvariant(). Change"><i class="bi @r.CleaningIcon" aria-hidden="true" aria-hidden="true"></i>@r.Cleaning</button>
+                            }
+                            else { <span class="stay-hk @r.CleaningCss"><i class="bi @r.CleaningIcon" aria-hidden="true" aria-hidden="true"></i>@r.Cleaning</span> }
+                        </div>
+                        <div class="stay-track" data-stay-track>
+                            @foreach (var b in r.Bars)
+                            {
+                                @* One line on purpose: a busy month has hundreds of these. *@
+<button type="button" class="stay-bar @b.Css @(b.OpenLeft ? "open-left" : null) @(b.OpenRight ? "open-right" : null) @(b.Dim ? "is-dim" : null)" style="--s:@b.Start;--e:@b.End" data-id="@b.Id" data-block="@(b.IsBlock ? "true" : null)" data-line="@b.LineId" data-drag="@(b.Drag == "" ? null : b.Drag)" data-from="@b.From" data-to="@b.To" data-arrival="@b.Arrival" data-departure="@b.Departure" data-version="@b.Version" data-open="@(b.CanOpen ? "true" : null)" aria-label="@b.Label"><span class="stay-bar-in"><i class="bi @b.Icon"></i><span class="stay-name">@b.Title</span>@if (b.Complimentary) {<i class="bi bi-gift"></i>}@if (b.Group) {<i class="bi bi-people-fill"></i>}@if (b.Due) {<span class="stay-due">Due</span>}</span>@if (b.Drag == "move" && !b.OpenLeft) {<span class="stay-grip is-left" data-grip="left"></span>}@if (b.Drag != "" && !b.OpenRight) {<span class="stay-grip is-right" data-grip="right"></span>}</button>
+                            }
+                        </div>
+                    </div>
+                }
+                </div>
+            </section>
+        }
+    </div>
+</div>
+}

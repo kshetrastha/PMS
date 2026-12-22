@@ -1,0 +1,10 @@
+@model StayRatesViewModel
+@if (Model.Message is not null) { <p class="text-body-secondary small mb-0">@Model.Message</p> }
+@foreach (var r in Model.Rates)
+{
+    <label class="stay-rate @(r.Problem is null ? "" : "is-off")">
+        <input type="radio" class="form-check-input" name="RatePlanId" value="@r.Id" data-total="@r.TotalValue" checked="@(r.Id == Model.Selected)" disabled="@(r.Problem is not null)" />
+        <span class="flex-grow-1">@r.Name <span class="text-body-secondary small">@r.Code</span>@if (r.Problem is not null) { <span class="d-block small text-body-secondary">@r.Problem</span> }</span>
+        @if (r.Problem is null) { <strong class="pms-num">@r.Total</strong> }
+    </label>
+}

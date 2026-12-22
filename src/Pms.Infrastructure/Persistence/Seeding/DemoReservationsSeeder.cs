@@ -19,29 +19,30 @@ namespace Pms.Infrastructure.Persistence.Seeding;
 /// </summary>
 internal static class DemoReservationsSeeder
 {
-    public static async Task SeedAsync(PmsDbContext db, SeedOptions options, PropertyContext propertyContext, IRateQuoteService quotes,
+    /// <returns>True when the reservations were created now; false when there was nothing to do.</returns>
+    public static async Task<bool> SeedAsync(PmsDbContext db, SeedOptions options, PropertyContext propertyContext, IRateQuoteService quotes,
         IBusinessDateProvider businessDates, IDateTimeProvider clock, ILogger logger, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(options.DefaultPropertyCode)) return;
+        if (string.IsNullOrWhiteSpace(options.DefaultPropertyCode)) return false;
         var code = options.DefaultPropertyCode.Trim().ToUpperInvariant();
         var property = await db.Properties.AsNoTracking().SingleOrDefaultAsync(p => p.Code == code, ct);
-        if (property is null) return;
+        if (property is null) return false;
         var pid = property.Id;
 
         var previous = propertyContext.PropertyId;
         propertyContext.PropertyId = pid; // System actor writing to this property; the EF filter now shows its rows.
         try
         {
-            if (await db.Reservations.AnyAsync(ct)) return;
+            if (await db.Reservations.AnyAsync(ct)) return false;
             var bar = await db.RatePlans.Include(p => p.RoomTypes).SingleOrDefaultAsync(p => p.Code == "BAR", ct);
             var guests = await db.Guests.Where(g => g.IsActive).OrderBy(g => g.LastName).Select(g => g.Id).ToListAsync(ct);
-            if (bar is null || guests.Count < 10) return;
+            if (bar is null || guests.Count < 10) return false;
             var types = await db.RoomTypes.Where(t => t.IsActive && bar.RoomTypes.Select(r => r.RoomTypeId).Contains(t.Id))
                 .OrderBy(t => t.SortOrder).ToListAsync(ct);
             var physical = await db.Rooms.Where(r => r.IsActive).GroupBy(r => r.RoomTypeId).Select(g => new { g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
             types = types.Where(t => physical.GetValueOrDefault(t.Id) > 0).ToList();
-            if (types.Count == 0) return;
+            if (types.Count == 0) return false;
 
             var today = await businessDates.GetBusinessDateAsync(pid, ct);
             var now = clock.UtcNow;
@@ -149,6 +150,7 @@ internal static class DemoReservationsSeeder
 
             await db.SaveChangesAsync(ct);
             logger.LogInformation("Seeded {Count} demo reservations, 1 group, 2 holds and 3 waitlist entries for {Property}", made, code);
+            return true;
         }
         finally
         {

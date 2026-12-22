@@ -1,0 +1,10 @@
+@model List<StaySearchRowViewModel>
+@if (Model.Count == 0) { <p class="text-body-secondary small p-3 mb-0">No booking matches.</p> }
+@foreach (var r in Model)
+{
+    <button type="button" class="stay-result" data-stay-goto="@r.Id" data-from="@r.GoTo">
+        <span class="d-flex gap-2"><strong class="me-auto">@r.Guest</strong><span class="badge @r.Badge">@r.Status</span></span>
+        <span class="small d-block">@r.Dates@if (r.Rooms is not null) { <text>, room @r.Rooms</text> }</span>
+        <span class="small d-block text-body-secondary">@r.Number@if (r.Phone is not null) { <text> · @r.Phone</text> }</span>
+    </button>
+}

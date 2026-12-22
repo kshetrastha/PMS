@@ -1,0 +1,38 @@
+@model StayCheckOutViewModel
+<form method="post" asp-action="CheckOut" data-pms-modal-form novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title fs-5">@Model.Title</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" /><input type="hidden" name="Due" value="@StayFormat.Number(Model.Due)" />
+        @if (Model.Early)
+        {
+            <div class="mb-3"><label asp-for="EarlyDepartureReason" class="form-label"></label><input asp-for="EarlyDepartureReason" class="form-control" /><span asp-validation-for="EarlyDepartureReason" class="text-danger small"></span></div>
+        }
+        @if (Model.Fee is not null) { <div class="alert alert-info py-2 small">Late check-out fee: @Model.Fee. Use the full page to change it.</div> }
+        @if (Model.Credit is not null) { <div class="alert alert-warning py-2 small">The guest is in credit by @Model.Credit. Refund it from the folio first.</div> }
+        @if (Model.Due > 0m)
+        {
+            <p>To pay: <strong>@Model.ToPay</strong></p>
+            <div class="form-check"><input class="form-check-input" type="radio" name="Settle" id="settle-pay" value="pay" checked="@(Model.Settle != "leave")" data-stay-settle /><label class="form-check-label" for="settle-pay">Pay it now</label></div>
+            <div class="row g-3 ps-4 py-2" data-stay-settle-part="pay">
+                <div class="col-sm-6"><label asp-for="Method" class="form-label"></label><select asp-for="Method" asp-items="Model.Methods" class="form-select" data-stay-method></select></div>
+                <div class="col-sm-6" data-stay-card hidden><label asp-for="CardToken" class="form-label"></label><input asp-for="CardToken" class="form-control" autocomplete="off" /></div>
+            </div>
+            @if (Model.MayOverride)
+            {
+                <div class="form-check"><input class="form-check-input" type="radio" name="Settle" id="settle-leave" value="leave" checked="@(Model.Settle == "leave")" data-stay-settle /><label class="form-check-label" for="settle-leave">Leave it unpaid (manager)</label></div>
+                <div class="ps-4 py-2" data-stay-settle-part="leave"><label asp-for="BalanceOverrideReason" class="form-label"></label><input asp-for="BalanceOverrideReason" class="form-control" /><span asp-validation-for="BalanceOverrideReason" class="text-danger small"></span><div class="form-text">The folio stays open so it can be paid later.</div></div>
+            }
+            else { <p class="form-text mb-0">Only a manager can let a guest leave with a balance due.</p> }
+        }
+        else if (Model.Credit is null) { <p class="mb-0"><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>Everything is paid.</p> }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <a class="btn btn-outline-secondary" asp-controller="CheckOut" asp-action="Index" asp-route-id="@Model.Id">Open the check-out page</a>
+        <button type="submit" class="btn btn-primary" disabled="@(Model.Credit is not null)">Check out</button>
+    </div>
+</form>

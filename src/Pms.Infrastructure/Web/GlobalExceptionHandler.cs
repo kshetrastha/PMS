@@ -55,10 +55,17 @@ public sealed class GlobalExceptionHandler(
         PaymentDeclinedException p => (402, "payment_declined", "The payment was declined.", p.Message),
         DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation } } =>
             (409, "duplicate", "Duplicate value.", "A record with the same code or number already exists."),
+        // room_occupancies: the database's own guard against double-booking a room (checked at commit, so it can arrive unwrapped).
+        _ when IsRoomOverlap(exception) => (409, Application.Features.FrontDesk.FrontDeskErrorCodes.RoomUnavailable, "Conflict.",
+            "The room was just taken for some of these dates. Reload and choose another room or other dates."),
         DbUpdateConcurrencyException => (409, "concurrency_conflict", "The record was changed by someone else. Reload and try again.", null),
         Application.Features.FrontDesk.PreCheckFailedException f => (f.Status, f.Code, f.Status == 409 ? "Conflict." : "Business rule violated.", f.Message),
         DomainException d => (422, d.Code, "Business rule violated.", d.Message),
         Domain.Common.MissingTimeZoneException t => (500, "time_zone_missing", "The server cannot convert times for this property.", t.Message),
         _ => (500, "server_error", "An unexpected error occurred.", null),
     };
+
+    internal static bool IsRoomOverlap(Exception exception) =>
+        (exception as Npgsql.PostgresException ?? exception.InnerException as Npgsql.PostgresException)
+            is { SqlState: Npgsql.PostgresErrorCodes.ExclusionViolation, ConstraintName: "ex_room_occupancies_overlap" };
 }

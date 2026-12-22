@@ -77,6 +77,16 @@ public class CheckOutRecord : BaseEntity, IPropertyScoped
         FeeAmount = amount;
         FeeWaiverReason = Text.Clean(waiverReason);
     }
+
+    /// <summary>Stay View: what the guest still owed when a manager let them leave, and why. The manager is <see cref="CheckedOutBy"/>.</summary>
+    public decimal? OverriddenBalance { get; private set; }
+    public string? BalanceOverrideReason { get; private set; }
+
+    public void SetBalanceOverride(decimal balance, string reason)
+    {
+        OverriddenBalance = balance;
+        BalanceOverrideReason = Text.Clean(reason) ?? throw new DomainException("A reason is required to check out with a balance.");
+    }
 }
 
 public enum AuthorizationStatus { Authorized = 0, Captured = 1, Released = 2 }

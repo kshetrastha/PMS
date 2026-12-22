@@ -1,0 +1,65 @@
+@model StayBookingPanelViewModel
+@{ var x = Model.Rights; }
+<div class="d-flex flex-column h-100" data-stay-booking="@Model.Id">
+    <div class="offcanvas-header border-bottom align-items-start">
+        <div>
+            <h2 class="h5 mb-1">@Model.Guest</h2>
+            <span class="badge @StayFormat.Badge(Model.Status)">@StayFormat.Label(Model.Status)</span>
+            <span class="small text-body-secondary ms-1">@Model.Number</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            @if (Model.Reserved && x.CheckIn) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("CheckIn", new { id = Model.Id })" disabled="@(!Model.ArrivalToday)" title="@(Model.ArrivalToday ? null : "Check-in opens on the arrival date")"><i class="bi bi-key me-1" aria-hidden="true"></i>Check in</button> }
+            @if (Model.InHouse && x.CheckOut) { <button type="button" class="btn btn-primary" data-pms-modal="@Url.Action("CheckOut", new { id = Model.Id })"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Check out</button> }
+            @if (x.Services && Model.Open) { <button type="button" class="btn btn-outline-secondary" data-pms-modal="@Url.Action("Service", new { id = Model.Id })"><i class="bi bi-bag-plus me-1" aria-hidden="true"></i>Add service</button> }
+            @if (x.Payments && (Model.Open || Model.Due)) { <button type="button" class="btn btn-outline-secondary" data-pms-modal="@Url.Action("Payment", new { id = Model.Id })"><i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Add payment</button> }
+        </div>
+        <dl class="stay-facts">
+            <dt>Dates</dt><dd>@Model.Dates<br /><span class="small text-body-secondary">@Model.Nights</span></dd>
+            @if (Model.Phone is not null) { <dt>Phone</dt><dd>@Model.Phone</dd> }
+            @if (Model.Email is not null) { <dt>Email</dt><dd class="text-break">@Model.Email</dd> }
+            @if (Model.Company is not null) { <dt>Company</dt><dd>@Model.Company</dd> }
+            @if (Model.Group is not null) { <dt>Group</dt><dd>@Model.Group</dd> }
+            <dt>Source</dt><dd>@(Model.Source ?? "Not set")</dd>
+            @if (Model.Notes is not null) { <dt>Notes</dt><dd>@Model.Notes</dd> }
+        </dl>
+        <h3 class="h6 mt-4">@(Model.Rooms.Count == 1 ? "Room" : "Rooms")</h3>
+        @foreach (var r in Model.Rooms)
+        {
+            <div class="stay-panel-room">
+                <div class="d-flex justify-content-between"><strong>@(r.Room is null ? "No room assigned" : $"Room {r.Room}")</strong><span class="pms-num">@r.Total</span></div>
+                <div class="small text-body-secondary">@r.Type · @r.Guests · @r.Rate</div>
+                @if (x.CanChange(Model.Status))
+                {
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pms-modal="@Url.Action("Change", new { id = Model.Id, lineId = r.LineId })">@(r.Room is null ? "Assign a room or change dates" : "Change dates or room")</button>
+                        @if (Model.Reserved && r.Room is not null && x.Assign) { <button type="button" class="btn btn-sm btn-outline-secondary" data-stay-post="@Url.Action("Unassign", new { id = Model.Id, lineId = r.LineId })" data-confirm="Take room @r.Room off this booking?">Take off room</button> }
+                    </div>
+                }
+            </div>
+        }
+        <h3 class="h6 mt-4">Bill</h3>
+        <dl class="stay-bill">
+            <dt>Room total @if (Model.RoomOnMaster) { <span class="small text-body-secondary">(paid by the group)</span> }</dt><dd>@Model.RoomTotal</dd>
+            <dt>Services</dt><dd>@Model.ServiceTotal</dd>
+            <dt>Payments</dt><dd>−@Model.PaymentTotal</dd>
+            <dt class="stay-balance">@(Model.Credit ? "In credit" : "Balance due")</dt><dd class="stay-balance @(Model.Due ? "text-danger" : "")">@Model.Balance</dd>
+        </dl>
+        @foreach (var (title, lines) in new[] { ("Services", Model.Services), ("Payments", Model.Payments) })
+        {
+            if (lines.Count == 0) { continue; }
+            <details class="stay-ledger" open><summary>@title (@lines.Count)</summary>
+                <ul>@foreach (var l in lines) { <li><span>@l.Date</span><span>@l.Description@if (l.Reference is not null) { <span class="text-body-secondary"> · @l.Reference</span> }</span><span class="pms-num">@l.Amount</span></li> }</ul>
+            </details>
+        }
+        <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+            <a class="btn btn-sm btn-outline-secondary" asp-area="Reservations" asp-controller="Reservations" asp-action="Details" asp-route-id="@Model.Id">Full booking</a>
+            @if (Model.Editable && Model.Reserved && x.Dates) { <a class="btn btn-sm btn-outline-secondary" asp-area="Reservations" asp-controller="Reservations" asp-action="Edit" asp-route-id="@Model.Id">Edit details</a> }
+            <a class="btn btn-sm btn-outline-secondary" asp-area="Guests" asp-controller="Guests" asp-action="Details" asp-route-id="@Model.GuestId">Guest</a>
+            @if (Model.FolioId is { } f) { <a class="btn btn-sm btn-outline-secondary" asp-area="Billing" asp-controller="Folios" asp-action="Details" asp-route-id="@f">Folio</a> }
+            @if (Model.Reserved && x.Cancel) { <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-pms-modal="@Url.Action("Cancel", new { id = Model.Id })">Cancel booking</button> }
+        </div>
+    </div>
+</div>

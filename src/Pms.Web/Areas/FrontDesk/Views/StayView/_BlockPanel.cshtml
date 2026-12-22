@@ -1,0 +1,14 @@
+@model StayBlockViewModel
+<div class="d-flex flex-column h-100">
+    <div class="offcanvas-header border-bottom align-items-start">
+        <div><h2 class="h5 mb-1">Room @Model.Room</h2><span class="badge text-bg-dark"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Out of order</span></div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <dl class="stay-facts"><dt>Dates</dt><dd>@Model.Dates</dd><dt>Reason</dt><dd>@Model.Reason</dd>@if (Model.By is not null) { <dt>Set by</dt><dd>@Model.By</dd> }</dl>
+        @if (Model.CanRelease)
+        {
+            <button type="button" class="btn btn-outline-primary" data-stay-post="@Url.Action("Release", new { id = Model.PeriodId, roomId = Model.RoomId })" data-confirm="Put room @Model.Room back in service?" data-stay-close>Release the block</button>
+        }
+    </div>
+</div>

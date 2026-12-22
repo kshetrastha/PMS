@@ -263,12 +263,14 @@
         if ($.validator && $.validator.unobtrusive) { $.validator.unobtrusive.parse($form); }
         syncPickers();
         Pms.initSelect2($content);
+        $(document).trigger('pms:modalLoaded');
     }
 
+    // Page scripts can listen for pms:modalLoaded, and for pms:modalSaved with the action's JSON result.
     Pms.modal = {
         open: function (url, savedCallback) {
             onSaved = savedCallback || null;
-            $.get(url).done(function (html) {
+            return $.get(url).done(function (html) {
                 bindModalContent(html);
                 modal.show();
             });
@@ -292,6 +294,7 @@
                 modal.hide();
                 if (result && result.message) { Pms.success(result.message); }
                 if (onSaved) { onSaved(result); }
+                $(document).trigger('pms:modalSaved', [result]);
             })
             .fail(function (xhr) {
                 if (xhr.status === 422 && xhr.responseText) {   // re-rendered form with ModelState errors
@@ -324,14 +327,16 @@
             var $c = $(container);
             if (!$c.length) { return; }
             if (listRequest) { listRequest.abort(); }
-            $c.addClass('pms-loading').attr('aria-busy', 'true');
+            $c.trigger('pms:listLoading').addClass('pms-loading').attr('aria-busy', 'true');
             listRequest = $.get(url)
                 .done(function (html) {
                     $c.html(html);
                     localTimes($c);
                     syncFilter(container, url);
                     if (push) { window.history.pushState({ pmsList: container }, '', url); }
+                    $c.trigger('pms:listLoaded');
                 })
+                .fail(function (xhr) { if (xhr.statusText !== 'abort') { $c.trigger('pms:listFailed'); } })
                 .always(function () {
                     listRequest = null;
                     $c.removeClass('pms-loading').removeAttr('aria-busy');

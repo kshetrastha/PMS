@@ -26,12 +26,12 @@ public static class HousekeepingErrorCodes
 /// <summary>Sends room status changes to open screens (Pms.Api's SignalR hub). Called only after the change is committed.</summary>
 public interface IRealtimePublisher
 {
-    Task PublishAsync(Guid propertyId, IReadOnlyList<RoomStatusDto> rooms, bool tasksChanged, bool ticketsChanged, CancellationToken cancellationToken);
+    Task PublishAsync(Guid propertyId, IReadOnlyList<RoomStatusDto> rooms, bool tasksChanged, bool ticketsChanged, bool staysChanged, CancellationToken cancellationToken);
 }
 
 internal sealed class NoRealtimePublisher : IRealtimePublisher
 {
-    public Task PublishAsync(Guid propertyId, IReadOnlyList<RoomStatusDto> rooms, bool tasksChanged, bool ticketsChanged, CancellationToken cancellationToken) =>
+    public Task PublishAsync(Guid propertyId, IReadOnlyList<RoomStatusDto> rooms, bool tasksChanged, bool ticketsChanged, bool staysChanged, CancellationToken cancellationToken) =>
         Task.CompletedTask;
 }
 

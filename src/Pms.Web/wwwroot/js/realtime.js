@@ -1,6 +1,6 @@
 // Live room status (Phase 7). Connects to the API's SignalR hub with a short-lived access token from POST /Realtime/Token (same origin,
 // antiforgery), joins the selected property's group and re-dispatches hub messages as DOM events:
-//   pms:roomStatus (detail: { rooms }), pms:tasksChanged, pms:ticketsChanged.
+//   pms:roomStatus (detail: { rooms }), pms:tasksChanged, pms:ticketsChanged, pms:staysChanged (bookings, blocks or balances).
 // Elements with data-pms-live="<event names>" reload themselves (AJAX GET of their data-pms-live-url, or the current URL) when one fires.
 (function ($) {
     'use strict';
@@ -37,6 +37,7 @@
         connection.on('roomStatus', function (m) { fire('roomStatus', m); });
         connection.on('tasksChanged', function () { fire('tasksChanged'); });
         connection.on('ticketsChanged', function () { fire('ticketsChanged'); });
+        connection.on('staysChanged', function () { fire('staysChanged'); });
         connection.onreconnecting(function () { status('Reconnecting…', 'text-bg-warning'); });
         connection.onreconnected(function () { join().then(function () { status('Live', 'text-bg-success'); fire('roomStatus', { rooms: [] }); }); });
         connection.onclose(function () { status('Offline: reload to update', 'text-bg-secondary'); });
@@ -56,7 +57,7 @@
                 .done(function (html) { $(el).html(html); document.dispatchEvent(new CustomEvent('pms:liveReloaded', { detail: { element: el } })); });
         }, 400));
     }
-    ['roomStatus', 'tasksChanged', 'ticketsChanged'].forEach(function (name) {
+    ['roomStatus', 'tasksChanged', 'ticketsChanged', 'staysChanged'].forEach(function (name) {
         document.addEventListener('pms:' + name, function () {
             document.querySelectorAll('[data-pms-live]').forEach(function (el) {
                 if (el.getAttribute('data-pms-live').split(/\s+/).indexOf(name) >= 0) reload(el);

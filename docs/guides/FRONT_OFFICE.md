@@ -19,6 +19,26 @@ This guide is for front desk agents (role **FrontOffice**). It covers the daily 
 
 Click any counter to open its list. Each list has a filter bar; the search box matches names, confirmation numbers and phone numbers, and the list updates as you type.
 
+## Stay View: the room calendar
+
+**Stay View** shows every room against the dates. Each bar is a stay, from the middle of the arrival day to the middle of the departure day, so one guest can leave and another arrive in the same room on the same day.
+
+- **Read it.** The colour and the icon show the status; the legend explains both. **Due** means money is still to be paid. The number under each date is how many rooms of that type are free. The label beside a room shows whether it is clean.
+- **Move around.** Show 7, 15 or 30 days; use the arrows, **Today** or the date field. Click a room type to fold it.
+- **Find a booking.** Search by guest, phone or reference. Filter by room type, floor, status or source; bars that do not match the status or source fade.
+- **See or do more.** Point at a bar for the details. Click it for the side panel: check in, check out, add a service or payment, change dates or room, cancel.
+
+| To do this | Drag | Or use the form |
+|---|---|---|
+| Change room or dates | Drag the bar. | Click the bar › **Change dates or room** |
+| Change the length | Drag the bar's edge. | The same form |
+| Give an unassigned booking a room | Open **Unassigned** and drag it onto a room. Its dates stay. | Click it in the list and choose the room |
+| Start a booking | Click an empty day, or drag across several. | **New** |
+
+On a tablet, hold for a moment and then drag; a normal swipe scrolls. **Nothing is saved until you confirm.** The form shows the old and new price first. If you close it, the bar goes back.
+
+**New** adds a reservation or walk-in, a group (one booking per room; if one room fails, none is made) and, for managers, a complimentary room or an out-of-order block. You can add the guest's ID and a photo of it (JPEG, PNG or PDF, up to 5 MB) in the same form.
+
 ## Reservations
 
 | Task | Where | Notes |
@@ -50,7 +70,7 @@ Click any counter to open its list. Each list has a filter bar; the search box m
 3. **Card guarantee:** enter the **token** that the card terminal gives you. Never type the card number. The system refuses anything that looks like a card number.
 4. Click **Check in**. The folio opens, and any advance deposit moves onto it. Print the **Registration card** for the guest to sign.
 
-**Room not clean yet.** If the guest cannot wait, tick **Check in although a room is not clean** and give the reason, for example "guest accepts, room cleaned while at breakfast". The reason is stored with the check-in. Tell housekeeping.
+**Room not clean yet.** Give the guest another room, or ask a manager. Only a manager can check a guest into a room that is not clean, and must give a reason.
 
 **Early check-in.** Before the property's check-in time, the page shows the early check-in fee, and the fee is posted when you check in. Only a manager can lower or waive it, and must give a reason.
 
@@ -80,7 +100,7 @@ Open the reservation from **In house**.
 ## Check-out
 
 1. Open **Departures** and click **Check out**. Each folio window shows its balance.
-2. Settle each window exactly: **Method** and **Amount**. Check-out is refused while any balance is left.
+2. Settle each window exactly: **Method** and **Amount**. Check-out is refused while any balance is left; only a manager can let the guest go without paying (from Stay View, with a reason).
    - **Card hold:** **Capture the card hold** takes the amount from the hold and releases the rest.
    - **City ledger** (company billing) needs a company on the window and the city-ledger right. Ask accounts.
 3. Click **Check out**.

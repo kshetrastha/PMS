@@ -1,0 +1,16 @@
+@* The four things that can be put on the calendar. Changing the kind keeps the room and dates. *@
+@model (string Current, StayRights Rights, Guid? RoomId, string? From, string? To)
+@{
+    var kinds = new (string Key, string Text, string Icon, bool Allowed)[]
+    {
+        ("Reservation", "Reservation or walk-in", "bi-calendar-plus", Model.Rights.Create), ("Group", "Group", "bi-people", Model.Rights.Groups),
+        ("Complimentary", "Complimentary", "bi-gift", Model.Rights.Complimentary), ("Block", "Out of order", "bi-slash-circle", Model.Rights.Block),
+    };
+}
+<div class="nav nav-pills small mb-3 gap-1" aria-label="What to add">
+    @foreach (var k in kinds.Where(k => k.Allowed))
+    {
+        <button type="button" class="nav-link @(k.Key == Model.Current ? "active" : "")" aria-current="@(k.Key == Model.Current ? "true" : null)"
+                data-pms-modal="@(k.Key == "Block" ? Url.Action("Block", new { roomId = Model.RoomId, from = Model.From, to = Model.To }) : Url.Action("New", new { kind = k.Key, roomId = Model.RoomId, from = Model.From, to = Model.To }))"><i class="bi @k.Icon me-1" aria-hidden="true"></i>@k.Text</button>
+    }
+</div>

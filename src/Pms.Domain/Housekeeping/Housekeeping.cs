@@ -379,7 +379,7 @@ public class MaintenanceTicketEvent : BaseEntity, IPropertyScoped
 
 // ---------- Mid-stay changes (doc 3(c)) ----------
 
-public enum StayChangeKind { Move = 0, Extend = 1, RateSplit = 2, EarlyCheckIn = 3, LateCheckOut = 4 }
+public enum StayChangeKind { Move = 0, Extend = 1, RateSplit = 2, EarlyCheckIn = 3, LateCheckOut = 4, Shorten = 5 }
 
 /// <summary>One mid-stay change of a reservation, with its reason (approved default 14). Insert-only.</summary>
 public class StayChange : BaseEntity, IPropertyScoped

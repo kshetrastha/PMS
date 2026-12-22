@@ -103,7 +103,7 @@ public sealed class PmsAppFixture : IAsyncLifetime
         await model.Database.EnsureCreatedAsync();
     }
 
-    private static WebApplicationFactory<Pms.Web.Program> WebFor(WebApplicationFactory<Pms.Api.Program> api) =>
+    public static WebApplicationFactory<Pms.Web.Program> WebFor(WebApplicationFactory<Pms.Api.Program> api) =>
         new WebApplicationFactory<Pms.Web.Program>().WithWebHostBuilder(b =>
         {
             Configure(b, new Dictionary<string, string?> { ["Api:BaseUrl"] = "https://localhost/" });

@@ -28,6 +28,7 @@ public sealed class RealtimeChanges(IServiceScopeFactory scopes, ILogger<Realtim
         public HashSet<Guid> Reservations { get; } = [];
         public bool Tasks { get; set; }
         public bool Tickets { get; set; }
+        public bool Stays { get; set; }
     }
 
     public bool HasPending => _pending.Count > 0;
@@ -43,6 +44,9 @@ public sealed class RealtimeChanges(IServiceScopeFactory scopes, ILogger<Realtim
         foreach (var e in tracker.Entries())
         {
             if (e.State is EntityState.Unchanged or EntityState.Detached || e.Entity is not IPropertyScoped scoped) continue;
+            // Not StayChange or Guest alone: every change to a stay also touches one of these.
+            if (e.Entity is Reservation or ReservationRoom or RoomStatusPeriod or Pms.Domain.Billing.FolioEntry or Pms.Domain.Billing.AdvanceDepositEntry)
+                For(scoped).Stays = true;
             switch (e.Entity)
             {
                 case Room r:
@@ -108,8 +112,8 @@ public sealed class RealtimeChanges(IServiceScopeFactory scopes, ILogger<Realtim
                 var rooms = p.Rooms.Count == 0
                     ? []
                     : (await scope.ServiceProvider.GetRequiredService<RoomBoard>().LoadAsync(propertyId, p.Rooms.ToList(), ct)).Rooms;
-                if (rooms.Count == 0 && !p.Tasks && !p.Tickets) continue;
-                await scope.ServiceProvider.GetRequiredService<IRealtimePublisher>().PublishAsync(propertyId, rooms, p.Tasks, p.Tickets, ct);
+                if (rooms.Count == 0 && !p.Tasks && !p.Tickets && !p.Stays) continue;
+                await scope.ServiceProvider.GetRequiredService<IRealtimePublisher>().PublishAsync(propertyId, rooms, p.Tasks, p.Tickets, p.Stays, ct);
             }
             catch (Exception ex)
             {

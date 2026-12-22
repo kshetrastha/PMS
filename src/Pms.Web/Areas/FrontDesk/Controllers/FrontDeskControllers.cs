@@ -23,7 +23,7 @@ internal static class DeskWeb
         await s.HasPermissionAsync(Permissions.FrontDesk.WalkIn), await s.HasPermissionAsync(Permissions.FrontDesk.NoShow),
         await s.HasPermissionAsync(Permissions.FrontDesk.RoomAssign), await s.HasPermissionAsync(Permissions.Billing.FolioRead),
         await s.HasPermissionAsync(Permissions.FrontDesk.NoShow) && await s.HasPermissionAsync(Permissions.Billing.FolioAdjust),
-        await s.HasPermissionAsync(Permissions.Housekeeping.Update));
+        await s.HasPermissionAsync(Permissions.Housekeeping.Update), await s.HasPermissionAsync(Permissions.FrontDesk.Override));
 
     /// <summary>
     /// API refusals on a page form: field errors (400) under their fields; business refusals (402, 409, 422) as page errors, one per failed check.

@@ -169,7 +169,7 @@ public static class GuestLookupDefaults
     public static readonly IReadOnlyList<(string Code, string Name)> Sources =
     [
         ("IBE", "Internet booking engine"), ("OTA", "Online travel agent"), ("DIRECT", "Direct"),
-        ("AFFILIATE", "Affiliates"), ("ASSOCIATION", "Associations"),
+        ("AFFILIATE", "Affiliates"), ("ASSOCIATION", "Associations"), ("WALKIN", "Walk-in"), ("PHONE", "Telephone"),
     ];
 
     public static readonly IReadOnlyList<(string Code, string Name)> Segments =

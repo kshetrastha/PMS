@@ -1,3 +1,4 @@
+using Pms.Application.Features.StayView;
 using Pms.Domain.Common;
 using Pms.Domain.FrontDesk;
 using Pms.Domain.Guests;
@@ -194,5 +195,44 @@ public sealed class FrontDeskRulesTests
 
         var guaranteed = Booking();
         guaranteed.MarkNoShow("No-show at cut-off", D).Amount.ShouldBe(150m);
+    }
+
+    // ---------- Stay View ----------
+
+    [Fact]
+    public void An_in_house_stay_can_leave_earlier_but_keeps_a_night_and_never_the_past()
+    {
+        var r = Booking();
+        Should.Throw<DomainException>(() => r.Shorten(D.AddDays(1), D)); // not in house yet
+        r.AssignRoom(r.ActiveRooms.Single().Id, Guid.NewGuid());
+        r.CheckIn(D);
+        Should.Throw<DomainException>(() => r.Shorten(D.AddDays(2), D));
+        Should.Throw<DomainException>(() => r.Shorten(D, D));
+        Should.Throw<DomainException>(() => r.Shorten(D.AddDays(1), D.AddDays(2)));
+        r.Shorten(D.AddDays(1), D);
+        r.Departure.ShouldBe(D.AddDays(1));
+        r.Total.Amount.ShouldBe(150m);
+        r.ActiveRooms.Single().Nights.Select(n => n.Date).ShouldBe([D]);
+    }
+
+    [Fact]
+    public void Checking_out_with_a_balance_records_the_amount_and_needs_a_reason()
+    {
+        var record = new CheckOutRecord(P, Guid.NewGuid(), Now, null, false, null, []);
+        Should.Throw<DomainException>(() => record.SetBalanceOverride(10m, " "));
+        record.SetBalanceOverride(10m, " Pays by transfer ");
+        (record.OverriddenBalance, record.BalanceOverrideReason).ShouldBe((10m, "Pays by transfer"));
+    }
+
+    [Fact]
+    public void A_moved_stay_is_drawn_in_each_room_for_the_nights_spent_there()
+    {
+        var (a, b, c) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        RoomStretch[] Of(Guid now, params (DateOnly, Guid)[] moves) => StayStretches.Of(now, D, D.AddDays(5), moves).ToArray();
+        Of(a).ShouldBe([new RoomStretch(a, D, D.AddDays(5), true)]);
+        Of(b, (D.AddDays(2), a)).ShouldBe([new RoomStretch(a, D, D.AddDays(2), false), new RoomStretch(b, D.AddDays(2), D.AddDays(5), true)]);
+        // Moved on the arrival day, and twice on one day: no night was spent in the room in between.
+        Of(b, (D, a)).ShouldBe([new RoomStretch(b, D, D.AddDays(5), true)]);
+        Of(c, (D.AddDays(2), a), (D.AddDays(2), b)).ShouldBe([new RoomStretch(a, D, D.AddDays(2), false), new RoomStretch(c, D.AddDays(2), D.AddDays(5), true)]);
     }
 }

@@ -21,6 +21,7 @@ public static class Menu
     public static readonly IReadOnlyList<MenuItem> Items =
     [
         new("Dashboard", "bi-speedometer2", null, "Home", "Index", null),
+        new("Stay View", "bi-calendar3-week", "FrontDesk", "StayView", "Index", Permissions.StayView.Read, FrontDeskSection),
         new("Front desk", "bi-person-badge", "FrontDesk", "Home", "Index", Permissions.FrontDesk.Read, FrontDeskSection),
         new("Arrivals", "bi-box-arrow-in-right", "FrontDesk", "Lists", "Arrivals", Permissions.FrontDesk.Read, FrontDeskSection),
         new("In house", "bi-house-door", "FrontDesk", "Lists", "InHouse", Permissions.FrontDesk.Read, FrontDeskSection),

@@ -8,7 +8,7 @@ namespace Pms.Infrastructure.Persistence.Seeding;
 
 /// <summary>
 /// Development demo rates for the default property (Phase 2): Malaysian taxes as data (service charge 10%, SST 8% compounding on it,
-/// Tourism Tax MYR 10 per room-night, Malaysians exempt), channels, policies, BAR / Corporate / B&amp;B package / Booking.com plans,
+/// Tourism Tax MYR 10 per room-night, Malaysians exempt), channels, policies, BAR / Corporate / B&amp;B package / Booking.com / complimentary plans,
 /// two seasons, dynamic rules and a year-end minimum stay. Runs only when the property has room types and no rate plans yet.
 /// </summary>
 internal static class DemoRatesSeeder
@@ -76,7 +76,12 @@ internal static class DemoRatesSeeder
         ota.SetTerms(MealPlan.RoomOnly, null, null, SalesChannels.Ota, false, false, nonRef.Id, null, 40);
         ota.SetDerivation(bar.Id, booking.Id, PriceAdjustmentType.Percent, 15m, true);
         ota.SetPrices(types.Select(t => (t.Id, M(0), M(0), M(0))));
-        db.RatePlans.AddRange(bar, corp, bb, ota);
+        // Zero room rate: occupied but not sold. Extras stay chargeable. Booking it needs rates.override.
+        var comp = new RatePlan(pid, "COMP", "Complimentary", RatePlanType.Standard, cur);
+        comp.SetTerms(MealPlan.RoomOnly, null, null, SalesChannels.FrontDesk, false, false, flex.Id, null, 90);
+        comp.SetPrices(types.Select(t => (t.Id, M(0), M(0), M(0))));
+        comp.SetRoomUse(RoomUse.Complimentary);
+        db.RatePlans.AddRange(bar, corp, bb, ota, comp);
 
         var school = new Season(pid, "School holidays", 10);
         school.SetRanges([(new DateOnly(2026, 11, 21), new DateOnly(2027, 1, 3)), (new DateOnly(2027, 5, 22), new DateOnly(2027, 6, 6))]);
@@ -100,6 +105,6 @@ internal static class DemoRatesSeeder
         db.RateRestrictions.Add(nye);
 
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Seeded demo rates for property {Code}: 3 taxes, 4 rate plans, 2 seasons, 3 dynamic rules", code);
+        logger.LogInformation("Seeded demo rates for property {Code}: 3 taxes, 5 rate plans, 2 seasons, 3 dynamic rules", code);
     }
 }

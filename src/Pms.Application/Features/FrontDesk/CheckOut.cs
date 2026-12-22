@@ -89,6 +89,20 @@ internal sealed class CheckOutService(
             blocked is null, blocked, lateFee, res.ActiveRooms.Select(l => l.LateCheckOutUntil).Max(), target);
     }
 
+    private async Task<decimal> OwedAsync(IEnumerable<WindowState> windows, CancellationToken ct)
+    {
+        var sum = 0m;
+        foreach (var w in windows) sum += Math.Max(0m, await folios.WindowBalanceAsync(w.Window.Id, ct));
+        return sum;
+    }
+
+    private async Task<bool> AnyCreditAsync(IEnumerable<WindowState> windows, CancellationToken ct)
+    {
+        foreach (var w in windows)
+            if (await folios.WindowBalanceAsync(w.Window.Id, ct) < 0m) return true;
+        return false;
+    }
+
     public async Task<CheckOutResponse> CheckOutAsync(R.Reservation res, CheckOutRequest request, bool express, CancellationToken ct)
     {
         var gatewayRefs = new List<(string Reference, decimal Amount)>();
@@ -213,7 +227,12 @@ internal sealed class CheckOutService(
             var balance = await folios.WindowBalanceAsync(w.Window.Id, ct);
             if (balance != 0m) due.Add($"Folio {w.Folio.Number} window {w.Window.Number} ({w.PayeeName}): {balance:0.00} {res.CurrencyCode} {(balance > 0 ? "due" : "in credit")}.");
         }
-        if (due.Count > 0)
+        var owed = windows.Count == 0 ? 0m : await OwedAsync(windows, ct);
+        // Credits are refunded, never overridden; so an override only covers windows that owe.
+        var overriding = due.Count > 0 && !express && !string.IsNullOrWhiteSpace(request.BalanceOverrideReason) && !await AnyCreditAsync(windows, ct);
+        if (overriding && !await permissions.HasPermissionAsync(Permissions.FrontDesk.Override, ct))
+            throw new ForbiddenAccessException(Permissions.FrontDesk.Override);
+        if (due.Count > 0 && !overriding)
             throw new PreCheckFailedException(409, FrontDeskErrorCodes.BalanceDue, "Every window must be at zero before check-out. " + string.Join(" ", due),
                 new Dictionary<string, string[]> { [FrontDeskErrorCodes.BalanceDue] = due.ToArray() });
 
@@ -221,6 +240,8 @@ internal sealed class CheckOutService(
         var invoices = new List<IssueInvoiceResponse>();
         foreach (var w in windows)
         {
+            // An overridden window stays open, uninvoiced, so the debt can still be paid; the night audit lists it.
+            if (overriding && await folios.WindowBalanceAsync(w.Window.Id, ct) != 0m) continue;
             if ((await selection.ForWindowAsync(w.Window.Id, ct)).Charges.Count > 0)
                 invoices.Add(await issueInvoice.Handle(new IssueInvoiceCommand(w.Folio.Id, w.Window.Number), ct));
             if (w.Window.IsOpen) w.Window.Close(0m, now);
@@ -240,6 +261,7 @@ internal sealed class CheckOutService(
         var record = new CheckOutRecord(res.PropertyId, res.Id, now, user.ActorId, express, early ? request.EarlyDepartureReason : null,
             invoices.Select(i => i.Number));
         record.SetFee(lateFee, lateFee < (lateSuggestion?.Amount ?? 0m) ? request.FeeWaiverReason : null);
+        if (overriding) record.SetBalanceOverride(owed, request.BalanceOverrideReason!);
         db.CheckOutRecords.Add(record);
         await db.SaveChangesAsync(ct);
         return new CheckOutResponse(res.Id, invoices, windows.Select(w => w.Folio).Distinct().Where(f => f.Status == B.FolioStatus.Closed).Select(f => f.Id).ToList(), captured, released);
@@ -268,6 +290,7 @@ internal sealed class CheckOutCommandValidator : AbstractValidator<CheckOutComma
     public CheckOutCommandValidator()
     {
         RuleFor(x => x.Data.EarlyDepartureReason).MaximumLength(500).OverridePropertyName(nameof(CheckOutRequest.EarlyDepartureReason));
+        RuleFor(x => x.Data.BalanceOverrideReason).MaximumLength(500).OverridePropertyName(nameof(CheckOutRequest.BalanceOverrideReason));
         RuleFor(x => x.Data.Settlements).Must(s => s.Count <= 20).OverridePropertyName(nameof(CheckOutRequest.Settlements));
         RuleForEach(x => x.Data.Settlements).ChildRules(s =>
         {

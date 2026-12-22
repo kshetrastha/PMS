@@ -1,0 +1,51 @@
+@model StayGridViewModel
+@{ ViewData["Title"] = "Stay View"; }
+@section Styles { <link rel="stylesheet" href="~/css/stay-view.css" asp-append-version="true" /> }
+<div class="stay-page" data-stay-page
+     data-panel-url="@Url.Action("Panel")" data-block-panel-url="@Url.Action("BlockPanel")" data-change-url="@Url.Action("Change")" data-new-url="@Url.Action("New")"
+     data-block-url="@Url.Action("Block")" data-search-url="@Url.Action("Search")" data-unassigned-url="@Url.Action("Unassigned")" data-rates-url="@Url.Action("Rates")"
+     data-grid-url="@Url.Action("Index")" data-can-create="@(Model.Rights.Create ? "true" : null)" data-can-block="@(Model.Rights.Block ? "true" : null)">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h1 class="h3 mb-0 me-auto">Stay View</h1>
+        <span class="badge text-bg-secondary" data-pms-live-status>Connecting…</span>
+        @if (Model.Rights.Details)
+        {
+            <div class="stay-search" role="search">
+                <label class="visually-hidden" for="stay-search">Find a booking by guest name, phone or reference</label>
+                <i class="bi bi-search" aria-hidden="true" aria-hidden="true"></i>
+                <input type="search" id="stay-search" class="form-control" placeholder="Guest, phone or reference" autocomplete="off" data-stay-search aria-controls="stay-search-results" />
+                <div id="stay-search-results" class="stay-search-results" data-stay-search-results hidden aria-live="polite"></div>
+            </div>
+        }
+        @if (Model.Rights.AnyNew)
+        {
+            <div class="dropdown">
+                <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    @if (Model.Rights.Create) { <li><button type="button" class="dropdown-item" data-pms-modal="@Url.Action("New")"><i class="bi bi-calendar-plus me-2" aria-hidden="true"></i>Reservation or walk-in</button></li> }
+                    @if (Model.Rights.Groups) { <li><button type="button" class="dropdown-item" data-pms-modal="@Url.Action("New", new { kind = "Group" })"><i class="bi bi-people me-2" aria-hidden="true"></i>Group booking</button></li> }
+                    @if (Model.Rights.Complimentary) { <li><button type="button" class="dropdown-item" data-pms-modal="@Url.Action("New", new { kind = "Complimentary" })"><i class="bi bi-gift me-2" aria-hidden="true"></i>Complimentary room</button></li> }
+                    @if (Model.Rights.Block) { <li><button type="button" class="dropdown-item" data-pms-modal="@Url.Action("Block")"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>Out-of-order block</button></li> }
+                </ul>
+            </div>
+        }
+    </div>
+    <div class="alert alert-danger d-flex align-items-center gap-2 py-2" role="alert" data-stay-error hidden>
+        <span class="me-auto">The calendar could not be loaded. What you see may be out of date.</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-stay-retry>Try again</button>
+    </div>
+    <div id="stay-grid" data-pms-list>
+        <partial name="_Grid" model="Model" />
+    </div>
+</div>
+<aside class="offcanvas offcanvas-end stay-panel" id="stay-panel" tabindex="-1" data-bs-scroll="true" data-bs-backdrop="false" aria-label="Details">
+    <div data-stay-panel class="h-100"></div>
+</aside>
+<div class="stay-tip" role="tooltip" id="stay-tip" hidden></div>
+<div class="visually-hidden" aria-live="polite" data-stay-say></div>
+@section Scripts {
+    <span data-pms-realtime="@Url.Action("Token", "Realtime", new { area = "" })" hidden></span>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/realtime.js" asp-append-version="true"></script>
+    <script src="~/js/pages/frontdesk/stay-view.js" asp-append-version="true"></script>
+}

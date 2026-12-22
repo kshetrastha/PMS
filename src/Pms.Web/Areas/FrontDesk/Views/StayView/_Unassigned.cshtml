@@ -1,0 +1,18 @@
+@model UnassignedViewModel
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-body-secondary mb-0 small">Every confirmed booking on these dates has a room.</p>
+}
+else
+{
+    <p class="small text-body-secondary mb-2">@(Model.CanAssign ? "Drag a booking onto a room, or press it to choose one." : "Confirmed bookings without a room.")@if (Model.Total > Model.Rows.Count) { <text> The first @Model.Rows.Count of @Model.Total are shown.</text> }</p>
+    <div class="stay-chips">
+        @foreach (var r in Model.Rows)
+        {
+            <button type="button" class="stay-chip" data-id="@r.Id" data-line="@r.LineId" data-arrival="@r.Arrival" data-departure="@r.Departure" data-version="@r.Version" data-title="@r.Guest" data-can-assign="@(Model.CanAssign ? "true" : null)">
+                <strong>@r.Guest</strong><span class="badge text-bg-light border">@r.Type</span>
+                <span class="d-block small">@r.Dates</span><span class="d-block small text-body-secondary">@r.Nights, @r.Guests · @r.Number</span>
+            </button>
+        }
+    </div>
+}

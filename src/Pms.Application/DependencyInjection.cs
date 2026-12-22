@@ -49,6 +49,10 @@ public static class DependencyInjection
         services.AddScoped<Features.Billing.IRoomChargePoster, Features.Billing.RoomChargePoster>();
         services.AddScoped<Features.Billing.IReservationBilling, Features.Billing.ReservationBilling>();
         services.AddScoped<Features.FrontDesk.DeskRooms>();
+        services.AddScoped<Features.StayView.IStayViewDemoSeeder, Features.StayView.StayViewDemoSeeder>();
+        services.AddScoped<Features.StayView.StayMoneyReader>();
+        services.AddScoped<Features.StayView.StayChanger>();
+        services.AddScoped<Features.FrontDesk.AssignedRooms>();
         services.AddScoped<Features.FrontDesk.RoomAssigner>();
         services.AddScoped<Features.FrontDesk.CheckInService>();
         services.AddScoped<Features.FrontDesk.StayFees>();

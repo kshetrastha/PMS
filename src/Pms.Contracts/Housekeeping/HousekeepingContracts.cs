@@ -25,7 +25,7 @@ public enum MaintenanceCategory { Plumbing, Electrical, AirConditioning, Furnitu
 public enum MaintenanceStatus { Open, InProgress, OnHold, Resolved, Closed, Cancelled }
 
 [JsonConverter(typeof(JsonStringEnumConverter<StayChangeKind>))]
-public enum StayChangeKind { Move, Extend, RateSplit, EarlyCheckIn, LateCheckOut }
+public enum StayChangeKind { Move, Extend, RateSplit, EarlyCheckIn, LateCheckOut, Shorten }
 
 /// <summary>SignalR hub path and message names (Pms.Api hosts the hub; Pms.Web's JS connects to it).</summary>
 public static class RealtimeHub
@@ -35,6 +35,8 @@ public static class RealtimeHub
     public const string RoomStatus = "roomStatus";
     public const string TasksChanged = "tasksChanged";
     public const string TicketsChanged = "ticketsChanged";
+    /// <summary>A booking, its room, a block or its money changed: Stay View reloads.</summary>
+    public const string StaysChanged = "staysChanged";
 }
 
 // ---------- Room status board ----------

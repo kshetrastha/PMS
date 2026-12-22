@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Pms.Application.Common.Behaviors;
 using Pms.Application.Common.Exceptions;
 using Pms.Application.Common.Interfaces;
+using Pms.Application.Features.Billing;
 using Pms.Application.Features.Properties;
 using Pms.Application.Features.Rates;
 using Pms.Contracts.FrontDesk;
@@ -110,8 +111,53 @@ public sealed class DeskRooms(IPmsDbContext db)
                 join res in db.Reservations on l.ReservationId equals res.Id
                 where l.AssignedRoomId != null && !l.IsCancelled && l.Id != exceptLineId
                       && (res.Status == R.ReservationStatus.Confirmed || res.Status == R.ReservationStatus.CheckedIn)
-                      && res.Arrival < departure && res.Departure > arrival
+                      && (l.AssignedRoomFrom ?? res.Arrival) < departure && res.Departure > arrival
                 select l.AssignedRoomId!.Value).ToListAsync(ct)).ToHashSet();
+}
+
+/// <summary>
+/// Keeps assigned rooms valid when a booking's dates or status change (Stay View). Availability is counted per room type, so each of those
+/// changes must also ask whether the physical room is still free. The room_occupancies constraint is the last line of defence.
+/// </summary>
+internal sealed class AssignedRooms(IPmsDbContext db, DeskRooms deskRooms, IFolioLock locks)
+{
+    /// <summary>Locks the booking's rooms and returns those that cannot be kept for [from, to), with the reason. Needs a transaction.</summary>
+    public async Task<IReadOnlyList<(R.ReservationRoom Line, string Problem)>> ConflictsAsync(R.Reservation res, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var lines = res.ActiveRooms.Where(l => l.AssignedRoomId is not null).OrderBy(l => l.LineNumber).ToList();
+        if (lines.Count == 0 || to <= from) return [];
+        var ids = lines.Select(l => l.AssignedRoomId!.Value).Distinct().ToList();
+        await locks.LockRoomsAsync(ids, ct);
+        var last = to.AddDays(-1);
+        var numbers = await db.Rooms.Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.RoomNumber, ct);
+        var blocks = await db.RoomStatusPeriods.Where(p => ids.Contains(p.RoomId) && !p.IsCancelled && p.Status == RoomOperationalStatus.OutOfOrder
+                                                           && p.StartDate <= last && p.EndDate >= from)
+            .Select(p => new { p.RoomId, p.Reason }).ToListAsync(ct);
+        var result = new List<(R.ReservationRoom, string)>();
+        foreach (var line in lines)
+        {
+            var room = line.AssignedRoomId!.Value;
+            if ((await deskRooms.TakenAsync(from, to, line.Id, ct)).Contains(room))
+                result.Add((line, $"Room {numbers[room]} is assigned to another stay on these dates."));
+            else if (blocks.FirstOrDefault(b => b.RoomId == room) is { } block)
+                result.Add((line, $"Room {numbers[room]} is out of order on these dates ({block.Reason})."));
+        }
+        return result;
+    }
+
+    public async Task EnsureFreeAsync(R.Reservation res, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var conflicts = await ConflictsAsync(res, from, to, ct);
+        if (conflicts.Count > 0)
+            throw new ConflictException(string.Join(" ", conflicts.Select(c => c.Problem)) + " Move the guest or unassign the room first.",
+                FrontDeskErrorCodes.RoomUnavailable);
+    }
+
+    /// <summary>For changes that must go through (a channel's, or bringing a booking back): rooms that are gone are unassigned for the desk to redo.</summary>
+    public async Task UnassignTakenAsync(R.Reservation res, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        foreach (var (line, _) in await ConflictsAsync(res, from, to, ct)) res.AssignRoom(line.Id, null);
+    }
 }
 
 // ---------- Settings ----------

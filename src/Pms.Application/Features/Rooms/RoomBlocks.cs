@@ -13,10 +13,13 @@ namespace Pms.Application.Features.Rooms;
 /// Out-of-order and out-of-service periods (Phase 1 status periods), shared by the room screen and maintenance tickets (Phase 7). Out of order is
 /// refused while a guest is in the room or a booking is assigned to it for those dates; it changes sellable inventory, so the channels are told.
 /// </summary>
-public sealed class RoomBlocks(IPmsDbContext db, ICurrentUser currentUser, IBusinessDateProvider businessDates, IDateTimeProvider clock, RoomStates states)
+public sealed class RoomBlocks(IPmsDbContext db, ICurrentUser currentUser, IBusinessDateProvider businessDates, IDateTimeProvider clock, RoomStates states,
+    Billing.IFolioLock locks)
 {
+    /// <summary>Call it inside a transaction: the room row is locked, so a block cannot slip past an assignment made at the same moment.</summary>
     public async Task<RoomStatusPeriod> BlockAsync(Guid roomId, RoomOperationalStatus status, DateOnly start, DateOnly end, string reason, CancellationToken ct)
     {
+        await locks.LockRoomsAsync([roomId], ct);
         var propertyId = currentUser.RequireProperty();
         var today = await businessDates.GetBusinessDateAsync(propertyId, ct);
         var room = await db.Rooms.SingleOrDefaultAsync(r => r.Id == roomId, ct) ?? throw new NotFoundException("Room", roomId);
@@ -36,7 +39,7 @@ public sealed class RoomBlocks(IPmsDbContext db, ICurrentUser currentUser, IBusi
                                join res in db.Reservations on l.ReservationId equals res.Id
                                where l.AssignedRoomId == roomId && !l.IsCancelled
                                      && (res.Status == R.ReservationStatus.CheckedIn || res.Status == R.ReservationStatus.Confirmed)
-                                     && res.Arrival <= end && res.Departure > start
+                                     && (l.AssignedRoomFrom ?? res.Arrival) <= end && res.Departure > start
                                select new { res.ConfirmationNumber, res.Status }).ToListAsync(ct);
             if (inUse.Count > 0)
                 throw new ConflictException($"Room {room.RoomNumber} is in use on those dates ({string.Join(", ", inUse.Select(x =>
@@ -69,6 +72,7 @@ public sealed class RoomBlocks(IPmsDbContext db, ICurrentUser currentUser, IBusi
     /// <summary>Lengthens or shortens a period that has not ended (a maintenance ticket's expected back date).</summary>
     public async Task ChangeEndAsync(RoomStatusPeriod period, DateOnly end, CancellationToken ct)
     {
+        await locks.LockRoomsAsync([period.RoomId], ct);
         var today = await businessDates.GetBusinessDateAsync(period.PropertyId, ct);
         if (period.IsOver(today)) throw new ConflictException("This period has already ended.");
         if (end < period.StartDate || end < today) throw PropertyRules.Invalid("Until", "The date cannot be before the start or the business date.");
@@ -83,7 +87,7 @@ public sealed class RoomBlocks(IPmsDbContext db, ICurrentUser currentUser, IBusi
                                join res in db.Reservations on l.ReservationId equals res.Id
                                where l.AssignedRoomId == period.RoomId && !l.IsCancelled
                                      && (res.Status == R.ReservationStatus.CheckedIn || res.Status == R.ReservationStatus.Confirmed)
-                                     && res.Arrival <= end && res.Departure > extraFrom
+                                     && (l.AssignedRoomFrom ?? res.Arrival) <= end && res.Departure > extraFrom
                                select res.ConfirmationNumber).ToListAsync(ct);
             if (inUse.Count > 0)
                 throw new ConflictException($"Room {room.RoomNumber} is booked on those dates ({string.Join(", ", inUse)}).", HousekeepingErrorCodes.RoomInUse);

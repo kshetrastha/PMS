@@ -1,6 +1,13 @@
 # Progress
 
-Last updated: 2026-12-18
+Last updated: 2026-12-22
+
+## Phase 11: Stay View. Done, waiting for review
+
+- A room calendar at **Front desk › Stay View**, in both the API (`/api/v1/stay-view`) and the UI: side panel, booking forms, dragging, search, filters and the unassigned list.
+- PostgreSQL now refuses overlapping stays and blocks in one room (migration `StayView`).
+- New permissions `stayview.read` and `frontdesk.override`; new browser test project `tests/Pms.E2ETests`; new [README](../README.md).
+- Report: [phases/PHASE_11_REPORT.md](phases/PHASE_11_REPORT.md). Its four rules were confirmed on 2026-12-22.
 
 ## Phase 10: Hardening and release. Done, waiting for review
 

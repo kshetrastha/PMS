@@ -28,7 +28,7 @@ namespace Pms.Application.Features.FrontDesk;
 /// </summary>
 internal sealed class MidStayService(
     IPmsDbContext db, ICurrentUser user, IDateTimeProvider clock, IBusinessDateProvider businessDates,
-    DeskRooms deskRooms, BookingService booking, FolioService folios, RoomStates states, StayFees fees)
+    DeskRooms deskRooms, AssignedRooms assignedRooms, BookingService booking, FolioService folios, RoomStates states, StayFees fees)
 {
     private static readonly HashSet<string> ExtensionIgnored = ["CLOSED_TO_ARRIVAL", "MIN_STAY", "MAX_STAY", "ARRIVAL_IN_PAST"];
 
@@ -107,6 +107,7 @@ internal sealed class MidStayService(
         var posted = await PostedNightsAsync(line.Id, ct);
         var dates = line.Nights.Where(n => n.Date >= from && n.Date < to && !posted.Contains(n.Date)).Select(n => n.Date).ToHashSet();
         if (dates.Count == 0) return 0;
+        await booking.RequireComplimentaryAsync([ratePlanId], ct);
         var quote = await booking.QuoteAsync(res.PropertyId, new RoomPlan(line.Id, line.RoomTypeId, ratePlanId, line.Adults, line.Children, [],
             new Dictionary<DateOnly, decimal>()), dates.Min(), dates.Max().AddDays(1), await NationalityAsync(res, ct), res.BookedOn, ct);
         CheckPlan(quote);
@@ -197,6 +198,9 @@ internal sealed class MidStayService(
         if (pricing.Count > 0)
             throw new DomainException("The extension breaks a rate rule: " + string.Join(" ", pricing), ReservationErrorCodes.RestrictionViolated);
 
+        await booking.RequireComplimentaryAsync(quote.Nights.Count == 0 ? [] : _built.SelectMany(b => b.Nights).Select(n => n.RatePlanId), ct);
+        await assignedRooms.EnsureFreeAsync(res, res.Departure, request.NewDeparture, ct);
+
         var needed = res.ActiveRooms.GroupBy(l => l.RoomTypeId).ToDictionary(g => g.Key, g => g.Count());
         var sell = await booking.SellContextAsync(res.GroupId, res.ChannelId, ct);
         try
@@ -222,6 +226,26 @@ internal sealed class MidStayService(
         var first = res.ActiveRooms.OrderBy(l => l.LineNumber).First(l => list.Any(f => f.ReservationRoomId == l.Id));
         return (new ExtendStayResponse(res.Id, request.NewDeparture, quote.ExtraNights, res.Total.Amount - oldTotal, res.Total.Amount, quote.DepositTopUp, 0m),
             list.Single(f => f.ReservationRoomId == first.Id).Id);
+    }
+
+    // ---------- Earlier departure (Stay View) ----------
+
+    /// <summary>Moves an in-house departure earlier: nights that are not posted yet are dropped and their rooms go back on sale.</summary>
+    public async Task<StayShortened> ShortenAsync(R.Reservation res, DateOnly newDeparture, string reason, CancellationToken ct)
+    {
+        await folios.Locks.LockReservationAsync(res.Id, ct);
+        var bd = await businessDates.GetBusinessDateAsync(res.PropertyId, ct);
+        foreach (var line in res.ActiveRooms)
+            if ((await PostedNightsAsync(line.Id, ct)).Any(d => d >= newDeparture))
+                throw new ConflictException("A night after the new departure is already posted to the folio.", HousekeepingErrorCodes.NightPosted);
+        var oldDeparture = res.Departure;
+        var oldTotal = res.Total.Amount;
+        res.Shorten(newDeparture, bd);
+        foreach (var t in res.ActiveRooms.Select(l => l.RoomTypeId).Distinct())
+            InventoryChanges.Record(db, res.PropertyId, t, newDeparture, oldDeparture, "Stay shortened", clock.UtcNow);
+        Record(Change(res, null, H.StayChangeKind.Shorten, bd, reason).Dates(newDeparture, oldDeparture)
+            .With(res.Total.Amount - oldTotal, JsonSerializer.Serialize(new { nights = oldDeparture.DayNumber - newDeparture.DayNumber })));
+        return new StayShortened(oldTotal, res.Total.Amount);
     }
 
     // ---------- Split rate ----------
@@ -272,6 +296,8 @@ internal sealed class MidStayService(
         return new LateCheckOutResponse(until, fee, StayFees.Dto(suggestion, res.CurrencyCode));
     }
 }
+
+internal sealed record StayShortened(decimal OldTotal, decimal NewTotal);
 
 // ---------- Endpoints ----------
 

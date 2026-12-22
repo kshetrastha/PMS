@@ -18,6 +18,13 @@ public static class Permissions
         public const string NoShow = "frontdesk.noshow";
         public const string RoomAssign = "frontdesk.roomassign";
         public const string RoomMove = "frontdesk.roommove";
+        /// <summary>Manager override: check in to a room that is not clean, or check out with a balance due (each needs a reason).</summary>
+        public const string Override = "frontdesk.override";
+    }
+
+    public static class StayView
+    {
+        public const string Read = "stayview.read";
     }
 
     public static class Reservations
@@ -143,6 +150,8 @@ public static class Permissions
         new(FrontDesk.NoShow, "Front desk", "Mark reservations as no-show"),
         new(FrontDesk.RoomAssign, "Front desk", "Assign rooms before arrival"),
         new(FrontDesk.RoomMove, "Front desk", "Move in-house guests to another room"),
+        new(FrontDesk.Override, "Front desk", "Override check-in to a room that is not clean and check-out with a balance due (with a reason)"),
+        new(StayView.Read, "Front desk", "View the Stay View calendar"),
 
         new(Reservations.Read, "Reservations", "View reservations"),
         new(Reservations.Create, "Reservations", "Create reservations"),

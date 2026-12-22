@@ -13,6 +13,7 @@ The full plan is in `docs/PMS_BUILD_PLAN.md` and the architecture in `docs/ARCHI
 dotnet build Pms.slnx                       # also restores wwwroot/lib via LibMan (needs network once)
 dotnet test --solution Pms.slnx             # Microsoft.Testing.Platform runner (see global.json)
 dotnet test --project tests/Pms.UnitTests   # unit tests only (no database)
+dotnet test --project tests/Pms.E2ETests    # Stay View in a real browser (installed Edge; PMS_E2E_CHANNEL=chrome for Chrome)
 docker compose up -d                        # PostgreSQL 18 on localhost:5433 (roles pms_owner / pms_app)
 dotnet user-secrets set "Seed:AdminPassword" "<min 12 chars>" --project src/Pms.Api
 dotnet run --project src/Pms.Api            # https://localhost:7201/swagger; migrates and seeds in Development
@@ -70,6 +71,13 @@ dotnet ef migrations add <Name> -p src/Pms.Infrastructure -s src/Pms.Infrastruct
 12. **Tests.** Unit tests cover domain rules. Integration tests against real PostgreSQL cover persistence, authorization and integrity. `dotnet build` and `dotnet test` must pass.
 13. **Licences.** Only use MIT, Apache or BSD packages. MediatR stays on 12.5.x, the last Apache-2.0 release. AutoMapper and FluentAssertions are not allowed.
 
+## Room occupancy (Stay View)
+
+- `room_occupancies` is filled by database triggers from `reservation_rooms`, `reservations` and `room_status_periods`. Never write to it. Its exclusion constraint is the final guard against double bookings, and `GlobalExceptionHandler` turns a violation into a 409.
+- A stay's dates are half-open: the departure day is free. Only live bookings with a room, and out-of-order periods, occupy a room.
+- Bookings are made by `BookingService`, and dates or rooms are changed by `StayChanger`. Every caller (Stay View, front desk, channel) uses these.
+- `frontdesk.override` (managers) is needed, with a reason, to check in to a dirty room or to check out with a balance.
+
 ## API conventions (Pms.Api)
 
 - **Routes** are `/api/v1/<module>`. Request and response DTOs live in `Pms.Contracts`, never Domain types.
@@ -124,6 +132,8 @@ dotnet ef migrations add <Name> -p src/Pms.Infrastructure -s src/Pms.Infrastruct
   - Select2
   - date and time pickers (flatpickr): use a plain `<input type="date|time|datetime-local">`. site.js turns it into a hidden input that keeps the name and ISO value, plus a text box `#<id>-picker`. After setting a value from script, call `_flatpickr.setDate` on it.
   - paged lists
+  - events for page scripts: `pms:modalLoaded`, `pms:modalSaved` (with the JSON result), `pms:listLoading`, `pms:listLoaded`, `pms:listFailed`
+- **Razor writes `data-*` attributes even when the value is null** (as `data-x=""`). Select on the value, `[data-x="true"]`, never on `[data-x]`.
 - **Antiforgery** is validated on every POST (global filter). Forms get the token from tag helpers, and AJAX gets it from the `request-verification-token` meta tag.
 - **Areas:** FrontDesk, Reservations, Rates, Guests, Billing, Housekeeping, Reports, Admin. The sidebar is `Navigation/Menu.cs`, filtered by the token's permissions.
 - **Client libraries:** add them to `libman.json` (jsDelivr) with exact versions. `wwwroot/lib` is git-ignored and restored on build.
@@ -141,4 +151,5 @@ src/Pms.Api             THE backend: /api/v1/..., JWT + refresh tokens + X-Api-K
 src/Pms.Web             MVC UI over the API: ApiClients/, Auth/ (WebSession, BearerTokenHandler), Areas, Razor paging, wwwroot
 tests/Pms.UnitTests     domain, catalogue, behaviours, architecture rules
 tests/Pms.IntegrationTests  real PostgreSQL + WebApplicationFactory (API tests; Web => API end to end)
+tests/Pms.E2ETests      Playwright: Stay View in a real browser, on the integration tests' fixture
 ```

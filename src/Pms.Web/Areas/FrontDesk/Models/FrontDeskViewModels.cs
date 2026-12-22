@@ -39,7 +39,7 @@ internal static class DeskFormat
 }
 
 /// <summary>What the signed-in user may do at the desk (the API checks again).</summary>
-public sealed record DeskRights(bool CheckIn, bool CheckOut, bool WalkIn, bool NoShow, bool Assign, bool FolioRead, bool UndoNoShow, bool Housekeeping);
+public sealed record DeskRights(bool CheckIn, bool CheckOut, bool WalkIn, bool NoShow, bool Assign, bool FolioRead, bool UndoNoShow, bool Housekeeping, bool Override);
 
 // ---------- Lists ----------
 

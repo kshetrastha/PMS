@@ -111,7 +111,7 @@ internal sealed class UndoNoShowCommandValidator : AbstractValidator<UndoNoShowC
 /// </summary>
 internal sealed class UndoNoShowCommandHandler(
     IPmsDbContext db, ITransactionRunner tx, IBusinessDateProvider businessDates, ICurrentUser user, IPermissionService permissions, BookingService booking,
-    FolioService folios, IRequestHandler<VoidFolioEntryCommand, PostingResponse> voidEntry, IRequestHandler<AdjustFolioEntryCommand, PostingResponse> adjustEntry)
+    AssignedRooms assignedRooms, FolioService folios, IRequestHandler<VoidFolioEntryCommand, PostingResponse> voidEntry, IRequestHandler<AdjustFolioEntryCommand, PostingResponse> adjustEntry)
     : IRequestHandler<UndoNoShowCommand, Unit>
 {
     public async Task<Unit> Handle(UndoNoShowCommand request, CancellationToken cancellationToken)
@@ -126,6 +126,7 @@ internal sealed class UndoNoShowCommandHandler(
             if (res.Status != R.ReservationStatus.NoShow) throw new R.InvalidStatusTransitionException(res.Status, R.ReservationStatus.Confirmed);
             var businessDate = await businessDates.GetBusinessDateAsync(propertyId, ct);
             res.UndoNoShow(reason, businessDate);
+            await assignedRooms.UnassignTakenAsync(res, res.Arrival, res.Departure, ct);
 
             var needed = res.ActiveRooms.GroupBy(r => r.RoomTypeId).ToDictionary(g => g.Key, g => g.Count());
             var sell = await booking.SellContextAsync(res.GroupId, res.ChannelId, ct);
