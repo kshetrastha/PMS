@@ -161,6 +161,7 @@ public sealed class WebRoomsTests(PmsAppFixture app)
         {
             ["Code"] = $"W{Guid.NewGuid():N}"[..8], ["Name"] = "Web type", ["MaxAdults"] = "2", ["MaxChildren"] = "1", ["MaxOccupancy"] = "3",
             ["BaseOccupancy"] = "2", ["BaseRate"] = "100", ["MinimumRate"] = "150", ["SortOrder"] = "50",
+            ["CurrencyCode"] = "", // the browser posts the hidden field, which is blank on a new type
         };
         var invalid = await PostFormAsync(client, "/Admin/RoomTypes/Create", token, new(form));
         invalid.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);

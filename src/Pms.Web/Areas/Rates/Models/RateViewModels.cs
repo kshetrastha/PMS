@@ -126,7 +126,7 @@ public sealed class RatePlanFormViewModel
     public Guid? Id { get; set; }
     public uint Version { get; set; }
     public bool IsNew => Id is null;
-    public string CurrencyCode { get; set; } = string.Empty;
+    public string? CurrencyCode { get; set; } // display only; may be blank on a new plan, so it must not be implicitly required
 
     [Required, StringLength(32), RegularExpression("^[A-Za-z0-9_-]+$", ErrorMessage = "Letters, digits, _ or - only.")]
     public string Code { get; set; } = string.Empty;
@@ -465,7 +465,7 @@ public sealed class TaxFormViewModel
     public Guid? Id { get; set; }
     public uint Version { get; set; }
     public bool IsNew => Id is null;
-    public string CurrencyCode { get; set; } = string.Empty;
+    public string? CurrencyCode { get; set; } // display only; blank on a new tax, so it must not be implicitly required
     [Required, StringLength(32)] public string Code { get; set; } = string.Empty;
     [Required, StringLength(128)] public string Name { get; set; } = string.Empty;
     public TaxType Type { get; set; }

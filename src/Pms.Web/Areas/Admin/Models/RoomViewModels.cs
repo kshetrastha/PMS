@@ -30,7 +30,7 @@ public sealed class RoomTypeFormViewModel
     public Guid? Id { get; set; }
     public uint Version { get; set; }
     public bool IsNew => Id is null;
-    public string CurrencyCode { get; set; } = string.Empty;
+    public string? CurrencyCode { get; set; } // display only; blank on a new type, so it must not be implicitly required
     public int ActiveRoomCount { get; set; }
 
     [Required, StringLength(16), RegularExpression("^[A-Za-z0-9_-]+$", ErrorMessage = "Letters, digits, _ or - only.")]

@@ -118,6 +118,7 @@ public sealed class WebRatesTests(PmsAppFixture app)
         {
             new("Code", code), new("Name", "Weekday saver"), new("Type", "Standard"), new("MealPlan", "RoomOnly"),
             new("Channels", "FrontDesk"), new("Channels", "Website"), new("ParentRatePlanId", ""),
+            new("CurrencyCode", ""), // the hidden field is blank when the property has no room types yet
             new("RoomTypes[0].RoomTypeId", dlx.Id.ToString()), new("RoomTypes[0].Selected", "true"),
             new("RoomTypes[0].BasePrice", "300"), new("RoomTypes[0].ExtraAdultPrice", "50"), new("RoomTypes[0].ExtraChildPrice", "20"),
         };
@@ -131,6 +132,20 @@ public sealed class WebRatesTests(PmsAppFixture app)
         var again = await PostFormAsync(client, "/Rates/RatePlans/Create", token, fields);
         again.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await again.Content.ReadAsStringAsync(Ct)).ShouldContain("already");
+    }
+
+    [Fact]
+    public async Task Tax_form_creates_a_tax_when_the_hidden_currency_is_blank()
+    {
+        var client = await SignedInWeb();
+        var token = await WebForms.GetAntiforgeryTokenAsync(client, "/Rates/Taxes/Create");
+        // Inactive and far in the future, so it cannot change prices in other tests.
+        var created = await PostFormAsync(client, "/Rates/Taxes/Create", token, new Dictionary<string, string>
+        {
+            ["CurrencyCode"] = "", ["Code"] = $"T{Tag()}", ["Name"] = "Web tax", ["Type"] = "Percentage", ["Rate"] = "5",
+            ["EffectiveFrom"] = "2099-01-01", ["AppliesTo"] = "Room", ["CalculationOrder"] = "900", ["IsActive"] = "false",
+        }, ajax: true);
+        created.StatusCode.ShouldBe(HttpStatusCode.OK, await created.Content.ReadAsStringAsync(Ct));
     }
 
     [Fact]
