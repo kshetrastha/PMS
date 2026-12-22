@@ -43,7 +43,7 @@ On a tablet, hold for a moment and then drag; a normal swipe scrolls. **Nothing 
 
 | Task | Where | Notes |
 |---|---|---|
-| Check availability | **Availability** | Rooms free per type and night, after holds and out-of-order rooms. |
+| Check availability | **Availability** | Rooms free per type and night, after holds, group blocks and out-of-order rooms, with the price and restrictions of the chosen rate plan. Drag across the nights, or click the first and the last night, then **Book** or **Hold rooms**. The arrow beside a room type shows what takes its rooms. **Month** shows how full the whole hotel is each night. |
 | New booking | **New booking** | Choose dates, room type and rate plan. The quote shows every night's price and the taxes. Pick an existing guest or create one; the system warns you about a likely duplicate guest. |
 | Find a booking | **Reservations** | Search by confirmation number, channel reference or guest name. |
 | Change or cancel | open the reservation | The cancellation fee follows the rate plan's policy, and the screen shows it before you confirm. |

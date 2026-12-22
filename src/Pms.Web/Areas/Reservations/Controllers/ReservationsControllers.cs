@@ -52,20 +52,38 @@ public sealed class HomeController : Controller
 // ---------- Availability calendar ----------
 
 [Area("Reservations")]
-public sealed class AvailabilityController(ReservationsApiClient api, ReservationLookups lookups, WebSession session, TimeProvider clock) : Controller
+public sealed class AvailabilityController(ReservationsApiClient api, RatesApiClient rates, ReservationLookups lookups, WebSession session, TimeProvider clock) : Controller
 {
     public const int MaxDays = 31;
 
     [HttpGet]
-    public async Task<IActionResult> Index(DateOnly? from, int days = 14, Guid? channelId = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index([FromQuery] AvailabilityPageQuery query, CancellationToken ct = default)
     {
-        days = Math.Clamp(days, 7, MaxDays);
-        var start = from ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var result = (await api.AvailabilityAsync(new AvailabilityQuery { From = start, To = start.AddDays(days - 1), ChannelId = channelId }, ct)).Value;
-        if (from is null && result.BusinessDate != start)
-            result = (await api.AvailabilityAsync(new AvailabilityQuery { From = result.BusinessDate, To = result.BusinessDate.AddDays(days - 1), ChannelId = channelId }, ct)).Value;
-        var channels = ResFormat.Pick(await lookups.ChannelsAsync(ct), channelId, "All channels (general)");
-        return View(AvailabilityViewModel.Create(result, days, channelId, channels, await session.HasPermissionAsync(Permissions.Reservations.Create)));
+        query.Days = Math.Clamp(query.Days, 7, MaxDays);
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var result = await LoadAsync(query, query.From ?? today, ct);
+        // The business date is only known from the answer; it can differ from the clock.
+        if (query.From is null && result.BusinessDate != today) result = await LoadAsync(query, result.BusinessDate, ct);
+
+        var channels = ResFormat.Pick(await lookups.ChannelsAsync(ct), query.ChannelId, "All channels");
+        var types = ResFormat.Pick(await lookups.RoomTypesAsync(ct), query.RoomTypeId, "All room types");
+        var plans = await lookups.RatePlansAsync(ct);
+        Guid? planId = query.Rates == AvailabilityPageQuery.NoRates ? null : Guid.TryParse(query.Rates, out var id) ? id : plans.FirstOrDefault()?.Id;
+        // Prices are an extra: without permission to read rates the calendar still shows the rooms.
+        var calendar = planId is { } p ? await rates.CalendarAsync(p, result.From, result.To.DayNumber - result.From.DayNumber + 1, ct) : null;
+        List<SelectListItem> planOptions = plans.Count == 0 ? [] :
+            [new("No prices", AvailabilityPageQuery.NoRates, planId is null), .. ResFormat.Pick(plans, planId, null)];
+
+        var model = AvailabilityViewModel.Create(result, calendar is { IsSuccess: true } ? calendar.Value : null, query, channels, types, planOptions,
+            await session.HasPermissionAsync(Permissions.Reservations.Create), await session.HasPermissionAsync(Permissions.Reservations.Holds));
+        return Request.IsAjax() ? PartialView("_Calendar", model) : View(model);
+    }
+
+    private async Task<AvailabilityResponse> LoadAsync(AvailabilityPageQuery query, DateOnly from, CancellationToken ct)
+    {
+        if (query.IsMonth) from = new DateOnly(from.Year, from.Month, 1);
+        var to = query.IsMonth ? from.AddMonths(1).AddDays(-1) : from.AddDays(query.Days - 1);
+        return (await api.AvailabilityAsync(new AvailabilityQuery { From = from, To = to, ChannelId = query.ChannelId, RoomTypeId = query.RoomTypeId }, ct)).Value;
     }
 }
 
@@ -487,11 +505,12 @@ public sealed class HoldsController(ReservationsApiClient api, ReservationLookup
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(Guid? roomTypeId, DateOnly? arrival, CancellationToken ct)
+    public async Task<IActionResult> Create(Guid? roomTypeId, DateOnly? arrival, DateOnly? departure, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         var a = arrival ?? today;
-        return PartialView("_HoldForm", await WithOptions(new HoldFormViewModel { RoomTypeId = roomTypeId ?? Guid.Empty, Arrival = a, Departure = a.AddDays(1) }, ct));
+        var d = departure > a ? departure.Value : a.AddDays(1);
+        return PartialView("_HoldForm", await WithOptions(new HoldFormViewModel { RoomTypeId = roomTypeId ?? Guid.Empty, Arrival = a, Departure = d }, ct));
     }
 
     [HttpPost]

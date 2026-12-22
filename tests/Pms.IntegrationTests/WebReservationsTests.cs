@@ -105,6 +105,58 @@ public sealed class WebReservationsTests(PmsAppFixture app)
         (await PageAsync(web, "/Reservations/Reservations/GuestLookup?term=Booker")).ShouldContain("Booker");
     }
 
+    private static string Cell(string html, Guid type, DateOnly date)
+    {
+        var row = html[html.IndexOf($"data-avail-type=\"{type}\"", StringComparison.Ordinal)..];
+        var cell = row[row.IndexOf($"data-date=\"{D(date)}\"", StringComparison.Ordinal)..];
+        return cell[..cell.IndexOf("</td>", StringComparison.Ordinal)];
+    }
+
+    [Fact]
+    public async Task The_availability_calendar_shows_rooms_prices_restrictions_and_the_month()
+    {
+        var h = await ReservationHotel.CreateAsync(app);
+        var web = await SignedInWeb(h);
+        var api = await Api(h);
+        var night = h.Today.AddDays(3);
+        await BookAsync(api, h.Booking(night, 1));
+        await BookAsync(api, h.Booking(night, 1, h.One));
+        (await api.PostAsJsonAsync("/api/v1/rates/restrictions", new Pms.Contracts.Rates.SetRestrictionsRequest
+        {
+            RatePlanId = h.Bar, RoomTypeIds = [h.Std], From = night, To = night, MinStay = 3, ClosedToArrival = true,
+        }, Ct)).EnsureSuccessStatusCode();
+
+        // The first plan's prices and restrictions show without asking; an AJAX call gets the calendar only.
+        var url = $"/Reservations/Availability?from={D(h.Today)}&days=7&view=grid";
+        var grid = await PageAsync(web, url, ajax: true);
+        grid.ShouldNotContain("<html");
+        var std = Cell(grid, h.Std, night);
+        std.ShouldContain("data-left=\"2\"");
+        std.ShouldContain("data-min=\"3\"");
+        std.ShouldContain("data-cta=\"true\"");
+        std.ShouldContain("MYR 200.00");
+        std.ShouldContain($"departure={D(night.AddDays(1))}");
+        var full = Cell(grid, h.One, night);
+        full.ShouldContain("data-left=\"0\"");
+        full.ShouldNotContain("href=");
+
+        var plain = Cell(await PageAsync(web, url + "&rates=none"), h.Std, night);
+        plain.ShouldContain("data-left=\"2\"");
+        plain.ShouldNotContain("MYR");
+        plain.ShouldNotContain("data-cta=\"true\"");
+
+        var one = await PageAsync(web, url + $"&roomTypeId={h.One}");
+        one.ShouldContain($"data-avail-type=\"{h.One}\"");
+        one.ShouldNotContain($"data-avail-type=\"{h.Std}\"");
+
+        // The month page counts the house: 4 rooms, 2 sold, so the cheapest room left is a STD.
+        var month = await PageAsync(web, $"/Reservations/Availability?from={D(night)}&view=month");
+        month.ShouldContain($"{night.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture)}: 2 left, 50% occupied, from MYR 200");
+
+        (await PageAsync(web, $"/Reservations/Holds/Create?roomTypeId={h.Std}&arrival={D(night)}&departure={D(night.AddDays(4))}", ajax: true))
+            .ShouldContain($"value=\"{D(night.AddDays(4))}\"");
+    }
+
     private static Dictionary<string, string> BookingForm(ReservationHotel h, DateOnly arrival, int nights, decimal expected) => new()
     {
         ["Arrival"] = D(arrival), ["Departure"] = D(arrival.AddDays(nights)), ["Adults"] = "2", ["Children"] = "0", ["Rooms"] = "1",

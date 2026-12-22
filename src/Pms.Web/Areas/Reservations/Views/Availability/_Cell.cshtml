@@ -1,0 +1,7 @@
+@model AvailabilityCellViewModel
+<strong>@Model.Sellable</strong>
+@if (Model.Level == AvailabilityLevel.Full) { <small>full</small> }
+else if (Model.Level == AvailabilityLevel.Over) { <small>over</small> }
+else if (Model.PriceText is not null) { <small>@Model.PriceText</small> }
+@if (Model.Sellable != Model.Available) { <small class="avail-general">(@Model.Available)</small> }
+@if (Model.Restrictions.Flags.Count > 0) { <small class="avail-flag"><i class="bi bi-flag-fill" aria-hidden="true"></i>@Model.Restrictions.Flags[0].Short@(Model.Restrictions.Flags.Count > 1 ? "+" : "")</small> }

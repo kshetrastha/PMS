@@ -1,0 +1,156 @@
+@model AvailabilityViewModel
+@{
+    string Nav(DateOnly? from, int days, bool month) => Url.Action("Index", Model.Route(from, days, month))!;
+    var unit = Model.IsMonth ? "month" : $"{Model.Days} days";
+}
+<div class="avail-toolbar">
+    <div class="btn-group" role="group" aria-label="Move through the dates">
+        <a class="btn btn-outline-secondary" href="@Nav(Model.Previous, Model.Days, Model.IsMonth)" data-pms-list-link aria-label="Previous @unit" title="Previous @unit"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <a class="btn btn-outline-secondary" href="@Nav(null, Model.Days, Model.IsMonth)" data-pms-list-link>Today</a>
+        <a class="btn btn-outline-secondary" href="@Nav(Model.Next, Model.Days, Model.IsMonth)" data-pms-list-link aria-label="Next @unit" title="Next @unit"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="btn-group" role="group" aria-label="View">
+        @foreach (var d in AvailabilityViewModel.Ranges)
+        {
+            var on = !Model.IsMonth && d == Model.Days;
+            <a class="btn btn-outline-secondary @(on ? "active" : "")" href="@Nav(Model.GridFrom, d, false)" data-pms-list-link aria-current="@(on ? "true" : null)">@d days</a>
+        }
+        <a class="btn btn-outline-secondary @(Model.IsMonth ? "active" : "")" href="@Nav(Model.From, Model.Days, true)" data-pms-list-link aria-current="@(Model.IsMonth ? "true" : null)">Month</a>
+    </div>
+    <form method="get" class="avail-filters" data-pms-list-filter="#availability" aria-label="Date and filters">
+        <input type="hidden" name="days" value="@Model.Days" />
+        <input type="hidden" name="view" value="@(Model.IsMonth ? "month" : "grid")" />
+        <div class="avail-date"><label class="visually-hidden" for="avail-from">First date</label><input type="date" id="avail-from" name="from" value="@ResFormat.Iso(Model.From)" class="form-control" required /></div>
+        @if (Model.RoomTypeOptions.Count > 1)
+        {
+            <label class="visually-hidden" for="avail-type">Room type</label>
+            <select id="avail-type" name="roomTypeId" class="form-select" asp-items="Model.RoomTypeOptions"></select>
+        }
+        @if (Model.ChannelOptions.Count > 1)
+        {
+            <label class="visually-hidden" for="avail-channel">Sellable for channel</label>
+            <select id="avail-channel" name="channelId" class="form-select" asp-items="Model.ChannelOptions"></select>
+        }
+        @if (Model.RateOptions.Count > 0)
+        {
+            <label class="visually-hidden" for="avail-rates">Prices and restrictions of rate plan</label>
+            <select id="avail-rates" name="rates" class="form-select" asp-items="Model.RateOptions"></select>
+        }
+        <noscript><button type="submit" class="btn btn-outline-secondary">Show</button></noscript>
+    </form>
+    @if (!Model.IsMonth && Model.Rows.Count > 0)
+    {
+        <button type="button" class="btn btn-outline-secondary ms-auto" data-avail-all aria-pressed="false"><i class="bi bi-list-nested me-1" aria-hidden="true"></i>Breakdown</button>
+    }
+</div>
+<ul class="avail-legend" aria-label="Legend">
+    <li><span class="avail-key is-open"></span>Open</li>
+    <li><span class="avail-key is-filling"></span>Half sold</li>
+    <li><span class="avail-key is-few"></span>Few left</li>
+    <li><span class="avail-key is-full">0</span>Full</li>
+    <li><span class="avail-key is-over">−1</span>Overbooked</li>
+    @if (Model.PlanCode is not null && !Model.IsMonth) { <li><i class="bi bi-flag-fill avail-flag-icon" aria-hidden="true"></i>Restricted on @Model.PlanCode</li> }
+    <li class="avail-range">@Model.RangeText@(Model.PlanCode is null ? "" : $" · {Model.PlanCode} in {Model.Currency}, before taxes")</li>
+</ul>
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-body-secondary py-5"><i class="bi bi-inbox fs-2 d-block mb-2" aria-hidden="true"></i>No active room types.</div></div>
+}
+else if (Model.IsMonth)
+{
+    var cells = Model.LeadingBlanks + Model.Dates.Count;
+    <div class="card avail-month-card">
+        <table class="avail-month pms-scroll-table">
+            <caption class="visually-hidden">Rooms left and occupancy per night, @Model.RangeText</caption>
+            <thead><tr>@foreach (var w in new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }) { <th scope="col"><abbr title="@w">@w[..3]</abbr></th> }</tr></thead>
+            <tbody>
+            @for (var start = 0; start < cells; start += 7)
+            {
+                <tr>
+                    @for (var i = start - Model.LeadingBlanks; i < start - Model.LeadingBlanks + 7; i++)
+                    {
+                        if (i < 0 || i >= Model.Dates.Count) { <td class="is-blank"></td>; continue; }
+                        var d = Model.Dates[i];
+                        <td class="@AvailabilityLook.Css(d.Level) @(d.IsToday ? "is-today" : "") @(d.IsPast ? "is-past" : "")">
+                            <a href="@Nav(d.Date, Model.Days, false)" data-pms-list-link
+                               aria-label="@ResFormat.Short(d.Date)@(d.IsToday ? ", today" : ""): @AvailabilityLook.Left(d.Left), @d.OccupancyText occupied@(d.ShortTypes > 0 ? $", {d.ShortTypes} room type(s) overbooked" : "")@(d.FromPrice is null ? "" : $", from {Model.Currency} {d.FromPrice}"). Show by room type">
+                                <span class="avail-num">@d.Date.Day@if (d.ShortTypes > 0) { <i class="bi bi-exclamation-triangle-fill" title="A room type is overbooked"></i> }</span>
+                                <span class="avail-left"><strong>@(d.Left == 0 ? "Full" : d.Left.ToString())</strong>@if (d.Left > 0) { <span> left</span> }</span>
+                                <span class="avail-meter" style="--taken:@((int)d.Occupancy)%"></span>
+                                <span class="avail-sub"><span>@d.OccupancyText</span>@if (d.FromPrice is not null) { <span class="avail-from">from @d.FromPrice</span> }</span>
+                            </a>
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="avail-scroll" data-avail-scroll data-from="@ResFormat.Iso(Model.From)" tabindex="-1">
+        <table class="avail-grid pms-scroll-table avail-range-@Model.Days" data-avail-grid>
+            <caption class="visually-hidden">Rooms left to sell per room type and night, @Model.RangeText. Arrow keys move between nights; Enter chooses the first night, then the last.</caption>
+            <thead>
+            <tr>
+                <th scope="col" class="avail-side">Room type</th>
+                @foreach (var d in Model.Dates)
+                {
+                    <th scope="col" class="avail-day @(d.IsToday ? "is-today" : "") @(d.IsWeekend ? "is-weekend" : "") @(d.IsPast ? "is-past" : "")" title="@ResFormat.Short(d.Date)">
+                        <span>@d.Weekday</span><strong>@d.Date.Day</strong><span>@d.Month</span>@if (d.IsToday) { <span class="visually-hidden">today</span> }
+                    </th>
+                }
+            </tr>
+            <tr class="avail-house">
+                <th scope="row" class="avail-side">Occupancy<small>@(Model.Query.RoomTypeId is null ? "all" : "this type"), rooms left</small></th>
+                @foreach (var d in Model.Dates)
+                {
+                    <td class="@(d.IsPast ? "is-past" : "")"><strong>@d.OccupancyText</strong><span class="avail-meter" style="--taken:@((int)d.Occupancy)%"></span><small>@d.Left<span class="visually-hidden"> left</span></small></td>
+                }
+            </tr>
+            </thead>
+            @foreach (var row in Model.Rows)
+            {
+                <tbody data-avail-type="@row.RoomTypeId" data-name="@row.Name">
+                <tr>
+                    <th scope="row" class="avail-side">
+                        <button type="button" class="avail-toggle" data-avail-toggle aria-expanded="false" title="Show what takes the rooms">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i><span><span class="avail-name">@row.Name</span><small>@row.Code · @row.Physical room@(row.Physical == 1 ? "" : "s")</small></span>
+                        </button>
+                    </th>
+                    @foreach (var c in row.Cells)
+                    {
+                        var r = c.Restrictions;
+                        var past = c.Date < Model.BusinessDate;
+                        var label = $"{row.Name}, {ResFormat.Short(c.Date)}: {AvailabilityLook.Left(c.Sellable)}{(c.Price is { } p ? $", {ResFormat.Money(p, c.Currency)}" : "")}{(r.Flags.Count > 0 ? ", " + string.Join(", ", r.Flags.Select(f => f.Long)) : "")}";
+                        <td class="avail-cell @AvailabilityLook.Css(c.Level) @(past ? "is-past" : "")" style="--taken:@c.TakenPercent%" title="@c.Tooltip" data-date="@ResFormat.Iso(c.Date)" data-left="@c.Sellable"
+                            data-min="@r.MinStay" data-max="@r.MaxStay" data-cta="@(r.ClosedToArrival ? "true" : null)" data-ctd="@(r.ClosedToDeparture ? "true" : null)" data-stop="@(r.StopSell ? "true" : null)">
+                            @if (Model.CanCreate && c.Sellable > 0 && !past)
+                            {
+                                <a class="avail-in" data-avail-pick draggable="false" aria-label="@label" asp-controller="Reservations" asp-action="New" asp-route-arrival="@ResFormat.Iso(c.Date)" asp-route-departure="@ResFormat.Iso(c.Date.AddDays(1))" asp-route-roomTypeId="@row.RoomTypeId" asp-route-channelId="@Model.Query.ChannelId">
+                                    <partial name="_Cell" model="c" />
+                                </a>
+                            }
+                            else if (Model.CanHold && c.Sellable > 0 && !past)
+                            {
+                                <button type="button" class="avail-in" data-avail-pick aria-label="@label"><partial name="_Cell" model="c" /></button>
+                            }
+                            else { <div class="avail-in"><partial name="_Cell" model="c" /></div> }
+                        </td>
+                    }
+                </tr>
+                @foreach (var d in row.Details)
+                {
+                    <tr class="avail-detail" data-avail-detail hidden>
+                        <th scope="row" class="avail-side">@d.Label</th>
+                        @foreach (var v in d.Values) { <td class="@(v == 0 ? "is-zero" : "")">@v</td> }
+                    </tr>
+                }
+                </tbody>
+            }
+        </table>
+    </div>
+    @if (Model.CanSelect) { <p class="avail-help">Click a night to start, then the last night, or drag across the nights.</p> }
+}

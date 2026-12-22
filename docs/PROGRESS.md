@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-22
 
+## Availability calendar redesign. Done 2026-12-22, waiting for review
+
+- Reservations › Availability has a day grid (7, 14 or 30 nights) and a month page of the whole house.
+- Each night shows rooms left, how full it is, and the price and restrictions of a chosen rate plan. A room type opens to show what takes its rooms.
+- Dragging or two clicks choose a stay to book or hold, with a warning for full nights and restrictions.
+- Holds, group blocks and channel allocations now also send `staysChanged`, so open calendars and Stay View follow them.
+- No new endpoints, permissions or migrations. Browser tests: `tests/Pms.E2ETests/AvailabilityTests.cs`.
+
 ## Phase 11: Stay View. Done, waiting for review
 
 - A room calendar at **Front desk › Stay View**, in both the API (`/api/v1/stay-view`) and the UI: side panel, booking forms, dragging, search, filters and the unassigned list.

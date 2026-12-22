@@ -718,8 +718,8 @@ span.flatpickr-weekday { color: var(--pms-text-muted); font-size: .75rem; font-w
 .pms-task-column.sortable-ghost, .sortable-ghost { opacity: .5; }
 .sortable-chosen { box-shadow: var(--pms-shadow-md) !important; }
 
-/* Rate and availability grids */
-.pms-rate-grid th, .pms-availability th { position: sticky; top: 0; z-index: 1; }
+/* Rate grid */
+.pms-rate-grid th { position: sticky; top: 0; z-index: 1; }
 
 /* Charts */
 canvas { max-width: 100%; }
@@ -880,9 +880,9 @@ canvas { max-width: 100%; }
 }
 
 /* Calendars, availability and reports stay grids: the first column stays put while the rest scrolls. */
-.pms-rate-grid tr > th:first-child, .pms-availability tr > th:first-child,
+.pms-rate-grid tr > th:first-child,
 .pms-scroll-table tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 2; background: var(--pms-surface); }
-.pms-rate-grid thead tr > th:first-child, .pms-availability thead tr > th:first-child,
+.pms-rate-grid thead tr > th:first-child,
 .pms-scroll-table thead tr > :first-child { z-index: 3; background: var(--pms-surface-2); }
 
 /* Housekeeping: room tiles fill the row, and task columns are swiped one at a time on a phone. */

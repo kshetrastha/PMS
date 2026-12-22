@@ -427,7 +427,7 @@
     // Below 992px a table of five or more columns is shown as one card per row (.pms-stack in site.css). Each cell needs its
     // column's name for that; it is read from the header here, so views keep plain Bootstrap tables. Without JS they scroll.
     // Grids that only make sense as a grid (calendars, the permission matrix, reports) keep scrolling: .pms-scroll-table.
-    var gridTables = '.pms-scroll-table, .pms-rate-grid, .pms-availability, .pms-matrix';
+    var gridTables = '.pms-scroll-table, .pms-rate-grid, .pms-matrix';
 
     function stackTable(table) {
         var head = table.tHead && table.tHead.rows.length === 1 ? table.tHead.rows[0] : null;

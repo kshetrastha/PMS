@@ -73,30 +73,6 @@ public static class ResFormat
 /// <summary>An id and a label for a select list (room types, rate plans, channels, sources, segments).</summary>
 public sealed record LookupOption(Guid Id, string Code, string Label);
 
-// ---------- Availability calendar ----------
-
-public sealed record AvailabilityCellViewModel(DateOnly Date, int Available, int Sellable, int Sold, int Held, int Blocked, int Allocated, int OutOfOrder)
-{
-    public string Css => Sellable < 0 ? "table-danger" : Sellable == 0 ? "table-warning" : "";
-    public string Tooltip => $"Sold {Sold} · held {Held} · group blocks {Blocked} · allocations {Allocated} · out of order {OutOfOrder}";
-}
-
-public sealed record AvailabilityRowViewModel(Guid RoomTypeId, string Code, string Name, int Physical, IReadOnlyList<AvailabilityCellViewModel> Cells);
-
-public sealed record AvailabilityViewModel(
-    DateOnly From, int Days, DateOnly BusinessDate, Guid? ChannelId, IReadOnlyList<SelectListItem> ChannelOptions, IReadOnlyList<DateOnly> Dates,
-    IReadOnlyList<AvailabilityRowViewModel> Rows, IReadOnlyList<decimal> Occupancy, bool CanCreate)
-{
-    public static AvailabilityViewModel Create(AvailabilityResponse r, int days, Guid? channelId, IReadOnlyList<SelectListItem> channels, bool canCreate)
-    {
-        var dates = Enumerable.Range(0, r.To.DayNumber - r.From.DayNumber + 1).Select(r.From.AddDays).ToList();
-        return new AvailabilityViewModel(r.From, days, r.BusinessDate, channelId, channels, dates,
-            r.RoomTypes.Select(t => new AvailabilityRowViewModel(t.RoomTypeId, t.Code, t.Name, t.Physical,
-                t.Days.Select(d => new AvailabilityCellViewModel(d.Date, d.Available, d.Sellable, d.Sold, d.Held, d.Blocked, d.Allocated, d.OutOfOrder)).ToList())).ToList(),
-            dates.Select(d => r.Occupancy.GetValueOrDefault(d)).ToList(), canCreate);
-    }
-}
-
 // ---------- Reservation list ----------
 
 public sealed record ReservationRowViewModel(Guid Id, string Number, Guid BookerId, string Booker, DateOnly Arrival, DateOnly Departure, int Nights, int Rooms,

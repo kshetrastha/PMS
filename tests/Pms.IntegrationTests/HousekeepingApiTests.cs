@@ -615,6 +615,8 @@ public sealed class HousekeepingApiTests(PmsAppFixture app)
         {
             if (m.Rooms.Any(r => r.RoomNumber == "101" && r.Code == "VD")) pushed.TrySetResult(m);
         });
+        var stays = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        hub.On<object>(RealtimeHub.StaysChanged, _ => stays.TrySetResult());
         await hub.StartAsync(Ct);
         await hub.InvokeAsync(RealtimeHub.Join, h.PropertyId, Ct);
 
@@ -637,6 +639,10 @@ public sealed class HousekeepingApiTests(PmsAppFixture app)
             new SetHousekeepingStateRequest(HousekeepingState.Dirty), Ct));
         var message = await pushed.Task.WaitAsync(TimeSpan.FromSeconds(15), Ct);
         message.PropertyId.ShouldBe(h.PropertyId);
+
+        // A hold takes rooms off sale without being a booking; open calendars hear about it too.
+        (await admin.PostAsJsonAsync("/api/v1/holds", new HoldRequest(h.Std, h.Today.AddDays(1), h.Today.AddDays(2), 1, null, "Live update"), Ct)).EnsureSuccessStatusCode();
+        await stays.Task.WaitAsync(TimeSpan.FromSeconds(15), Ct);
 
         // CORS: the configured Web origin may negotiate with the hub; any other origin, and the REST API, get no CORS headers.
         async Task<string?> AllowedOrigin(string path, string origin)

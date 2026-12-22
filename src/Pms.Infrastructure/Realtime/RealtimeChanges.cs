@@ -45,7 +45,8 @@ public sealed class RealtimeChanges(IServiceScopeFactory scopes, ILogger<Realtim
         {
             if (e.State is EntityState.Unchanged or EntityState.Detached || e.Entity is not IPropertyScoped scoped) continue;
             // Not StayChange or Guest alone: every change to a stay also touches one of these.
-            if (e.Entity is Reservation or ReservationRoom or RoomStatusPeriod or Pms.Domain.Billing.FolioEntry or Pms.Domain.Billing.AdvanceDepositEntry)
+            if (e.Entity is Reservation or ReservationRoom or RoomStatusPeriod or Pms.Domain.Billing.FolioEntry or Pms.Domain.Billing.AdvanceDepositEntry
+                or InventoryHold or GroupBlock or ChannelAllocation)
                 For(scoped).Stays = true;
             switch (e.Entity)
             {
