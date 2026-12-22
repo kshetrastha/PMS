@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Pms.Contracts.Properties;
 
 namespace Pms.Web.Areas.Admin.Models;
@@ -25,13 +26,14 @@ public sealed class PropertyFormViewModel
     [StringLength(100)] public string? City { get; set; }
     [StringLength(100), Display(Name = "State")] public string? State { get; set; }
     [StringLength(20)] public string? Postcode { get; set; }
-    [StringLength(2, MinimumLength = 2), Display(Name = "Country (ISO code)")] public string? CountryCode { get; set; }
+    // A dropdown: no length hint, since jQuery Validate counts the selected options of a <select>. The API validates the code.
+    [Display(Name = "Country")] public string? CountryCode { get; set; }
 
     [StringLength(40), Phone] public string? Phone { get; set; }
     [StringLength(256), EmailAddress] public string? Email { get; set; }
     [StringLength(256), Url] public string? Website { get; set; }
 
-    [Required, Display(Name = "Time zone (IANA)")] public string TimeZoneId { get; set; } = "Asia/Kuala_Lumpur";
+    [Required, Display(Name = "Time zone")] public string TimeZoneId { get; set; } = "Asia/Kuala_Lumpur";
     [Required, StringLength(3, MinimumLength = 3), Display(Name = "Currency")] public string CurrencyCode { get; set; } = "MYR";
 
     [Display(Name = "Check-in time")] public TimeOnly CheckInTime { get; set; } = new(15, 0);
@@ -42,10 +44,28 @@ public sealed class PropertyFormViewModel
     [StringLength(64), Display(Name = "Tourism tax registration no.")] public string? TourismTaxRegistrationNo { get; set; }
     [StringLength(64), Display(Name = "Company registration no.")] public string? CompanyRegistrationNo { get; set; }
 
-    /// <summary>Suggestions for the time zone box (IANA ids known to this server).</summary>
-    public static IReadOnlyList<string> TimeZoneSuggestions { get; } = TimeZoneInfo.GetSystemTimeZones()
-        .Select(z => z.HasIanaId ? z.Id : TimeZoneInfo.TryConvertWindowsIdToIanaId(z.Id, out var iana) ? iana : null)
-        .Where(z => z is not null).Select(z => z!).Distinct().Order().ToList();
+    /// <summary>Choices for the time zone dropdown, from the API (GET api/v1/properties/time-zones). Not posted back.</summary>
+    public IReadOnlyList<SelectListItem> TimeZoneOptions { get; private set; } = [];
+
+    /// <summary>Choices for the country dropdown, from the API (GET api/v1/properties/countries), with an empty first choice.</summary>
+    public IReadOnlyList<SelectListItem> CountryOptions { get; private set; } = [];
+
+    /// <summary>Fills the dropdowns; keeps the current values selectable even if the API no longer lists them.</summary>
+    public PropertyFormViewModel WithOptions(IEnumerable<TimeZoneOption> zones, IEnumerable<CountryOption> countries)
+    {
+        var items = zones.Select(z => new SelectListItem(z.Label, z.Id)).ToList();
+        if (!string.IsNullOrWhiteSpace(TimeZoneId) && items.All(i => i.Value != TimeZoneId))
+            items.Insert(0, new SelectListItem(TimeZoneId, TimeZoneId));
+        TimeZoneOptions = items;
+
+        var code = CountryCode?.Trim().ToUpperInvariant();
+        var list = countries.Select(c => new SelectListItem($"{c.Name} ({c.Code})", c.Code)).ToList();
+        if (!string.IsNullOrEmpty(code) && list.All(i => i.Value != code)) list.Insert(0, new SelectListItem(code, code));
+        list.Insert(0, new SelectListItem("— Not set —", string.Empty));
+        CountryCode = code;
+        CountryOptions = list;
+        return this;
+    }
 
     public static PropertyFormViewModel From(PropertyDetail p) => new()
     {

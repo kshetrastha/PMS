@@ -60,3 +60,9 @@ public sealed record CreatePropertyRequest : PropertySettings
 {
     public string Code { get; init; } = string.Empty;
 }
+
+/// <summary>An IANA time zone a property may use, with a label such as "(UTC+08:00) Asia/Kuala_Lumpur".</summary>
+public sealed record TimeZoneOption(string Id, string Label);
+
+/// <summary>A country a property may be in: ISO 3166-1 alpha-2 code and English name.</summary>
+public sealed record CountryOption(string Code, string Name);

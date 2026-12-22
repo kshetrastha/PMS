@@ -12,7 +12,7 @@ public static class LocalTime
 {
     public static TimeZoneInfo Zone(string timeZoneId)
     {
-        try { return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId); }
+        try { return TimeZones.TryFind(timeZoneId, out var zone) ? zone : throw new TimeZoneNotFoundException(timeZoneId); }
         catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException)
         {
             throw new MissingTimeZoneException(timeZoneId, e);

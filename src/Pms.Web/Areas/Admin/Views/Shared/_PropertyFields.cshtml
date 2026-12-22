@@ -30,13 +30,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <label asp-for="TimeZoneId" class="form-label"></label>
-        <input asp-for="TimeZoneId" class="form-control" list="pms-time-zones" autocomplete="off" />
-        <datalist id="pms-time-zones">
-            @foreach (var tz in PropertyFormViewModel.TimeZoneSuggestions)
-            {
-                <option value="@tz"></option>
-            }
-        </datalist>
+        <select asp-for="TimeZoneId" asp-items="Model.TimeZoneOptions" class="form-select" data-pms-select2></select>
         <span asp-validation-for="TimeZoneId" class="text-danger small"></span>
     </div>
     <div class="col-md-2">
@@ -95,7 +89,7 @@
     </div>
     <div class="col-md-3">
         <label asp-for="CountryCode" class="form-label"></label>
-        <input asp-for="CountryCode" class="form-control text-uppercase" maxlength="2" />
+        <select asp-for="CountryCode" asp-items="Model.CountryOptions" class="form-select" data-pms-select2></select>
         <span asp-validation-for="CountryCode" class="text-danger small"></span>
     </div>
     <div class="col-md-4">

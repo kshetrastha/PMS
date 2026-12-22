@@ -55,6 +55,16 @@ public sealed class PropertiesController(ISender sender) : ControllerBase
         return Created($"api/v1/properties/{id}", new PropertySummary(id, r.Code.Trim().ToUpperInvariant(), r.Name.Trim()));
     }
 
+    /// <summary>IANA time zones a property may use, ordered by UTC offset (for the property form).</summary>
+    [HttpGet("time-zones")]
+    [HasPermission(Permissions.Admin.PropertyManage)]
+    public Task<IReadOnlyList<TimeZoneOption>> TimeZones(CancellationToken ct) => sender.Send(new GetTimeZonesQuery(), ct);
+
+    /// <summary>ISO 3166-1 alpha-2 countries, ordered by name (for the property form).</summary>
+    [HttpGet("countries")]
+    [HasPermission(Permissions.Admin.PropertyManage)]
+    public Task<IReadOnlyList<CountryOption>> Countries(CancellationToken ct) => sender.Send(new GetCountriesQuery(), ct);
+
     /// <summary>All active properties (for granting access to users).</summary>
     [HttpGet("all")]
     [HasPermission(Permissions.Admin.UsersManage)]

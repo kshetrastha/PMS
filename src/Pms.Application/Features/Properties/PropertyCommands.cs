@@ -55,7 +55,7 @@ internal static class PropertyRules
     public static bool IsIsoCurrency(string? code) => code is not null && Currencies.Contains(code.Trim().ToUpperInvariant());
 
     public static bool IsIanaTimeZone(string? id) =>
-        !string.IsNullOrWhiteSpace(id) && TimeZoneInfo.TryFindSystemTimeZoneById(id.Trim(), out var tz) && tz.HasIanaId;
+        Pms.Domain.Common.TimeZones.IsIana(id);
 
     public static Guid RequireProperty(this ICurrentUser user) => user.PropertyId ?? throw new PropertyRequiredException();
 

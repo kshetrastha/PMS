@@ -8,6 +8,9 @@
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
 
+    <!-- Domain: IANA <-> Windows time zones without ICU (MIT) -->
+    <PackageVersion Include="TimeZoneConverter" Version="8.0.1" />
+
     <!-- Infrastructure -->
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />

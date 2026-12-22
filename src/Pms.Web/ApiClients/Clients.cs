@@ -37,6 +37,8 @@ public sealed class PropertiesApiClient(HttpClient http) : ApiClientBase(http)
     public Task<ApiResult<List<PropertySummary>>> GetAccessibleAsync(CancellationToken ct) => GetAsync<List<PropertySummary>>("api/v1/properties", ct);
     public Task<ApiResult<CurrentPropertyResponse>> GetCurrentAsync(CancellationToken ct) => GetAsync<CurrentPropertyResponse>("api/v1/properties/current", ct);
     public Task<ApiResult<List<PropertySummary>>> GetAllAsync(CancellationToken ct) => GetAsync<List<PropertySummary>>("api/v1/properties/all", ct);
+    public Task<ApiResult<List<TimeZoneOption>>> GetTimeZonesAsync(CancellationToken ct) => GetAsync<List<TimeZoneOption>>("api/v1/properties/time-zones", ct);
+    public Task<ApiResult<List<CountryOption>>> GetCountriesAsync(CancellationToken ct) => GetAsync<List<CountryOption>>("api/v1/properties/countries", ct);
     public Task<ApiResult<PropertyDetail>> GetAsync(Guid id, CancellationToken ct) => GetAsync<PropertyDetail>($"api/v1/properties/{id}", ct);
     public Task<ApiResult<NoContent>> UpdateAsync(Guid id, UpdatePropertyRequest request, CancellationToken ct) => PutAsync<NoContent>($"api/v1/properties/{id}", request, ct);
     public Task<ApiResult<PropertySummary>> CreateAsync(CreatePropertyRequest request, CancellationToken ct) => PostAsync<PropertySummary>("api/v1/properties", request, ct);
