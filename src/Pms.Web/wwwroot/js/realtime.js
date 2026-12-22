@@ -1,5 +1,4 @@
-            if (el.id && el.hasAttribute('data-pms-list') && window.Pms && Pms.list) { Pms.list.reload('#' + el.id); return; }
-            const url = el.getAttribute('data-pms-live-url') || window.location.href;// Live room status (Phase 7). Connects to the API's SignalR hub with a short-lived access token from POST /Realtime/Token (same origin,
+// Live room status (Phase 7). Connects to the API's SignalR hub with a short-lived access token from POST /Realtime/Token (same origin,
 // antiforgery), joins the selected property's group and re-dispatches hub messages as DOM events:
 //   pms:roomStatus (detail: { rooms }), pms:tasksChanged, pms:ticketsChanged.
 // Elements with data-pms-live="<event names>" reload themselves (AJAX GET of their data-pms-live-url, or the current URL) when one fires.
@@ -26,7 +25,8 @@
 
     token().then(function (first) {
         const connection = new signalR.HubConnectionBuilder()
-            .withUrl(first.hubUrl, { accessTokenFactory: function () { return token().then(function (r) { return r.accessToken; }); } })
+            // The bearer token is the only credential: no cookies go to the API, and its CORS policy does not allow them.
+            .withUrl(first.hubUrl, { withCredentials: false, accessTokenFactory: function () { return token().then(function (r) { return r.accessToken; }); } })
             .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
             .configureLogging(signalR.LogLevel.Warning)
             .build();

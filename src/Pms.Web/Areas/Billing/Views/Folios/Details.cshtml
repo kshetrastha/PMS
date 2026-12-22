@@ -177,26 +177,28 @@
         }
         else
         {
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Rule</th><th>Applies to</th><th>Dates</th><th>Goes to</th><th></th></tr></thead>
-                <tbody>
-                @foreach (var r in Model.Routing)
-                {
-                    <tr class="@(r.IsActive ? "" : "text-body-secondary")">
-                        <td>@r.Description</td><td class="small">@r.Applies</td><td class="small">@r.Dates</td><td class="small">@r.Target</td>
-                        <td class="text-end">
-                            @if (r.IsActive && can.Split)
-                            {
-                                <form method="post" asp-action="DeactivateRouting" asp-route-id="@Model.Id" asp-route-ruleId="@r.Id" data-pms-confirm="Switch off this rule? Postings already routed stay where they are.">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Switch off</button>
-                                </form>
-                            }
-                            else if (!r.IsActive) { <span class="badge text-bg-secondary">Off</span> }
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Rule</th><th>Applies to</th><th>Dates</th><th>Goes to</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Routing)
+                    {
+                        <tr class="@(r.IsActive ? "" : "text-body-secondary")">
+                            <td>@r.Description</td><td class="small">@r.Applies</td><td class="small">@r.Dates</td><td class="small">@r.Target</td>
+                            <td class="text-end">
+                                @if (r.IsActive && can.Split)
+                                {
+                                    <form method="post" asp-action="DeactivateRouting" asp-route-id="@Model.Id" asp-route-ruleId="@r.Id" data-pms-confirm="Switch off this rule? Postings already routed stay where they are.">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Switch off</button>
+                                    </form>
+                                }
+                                else if (!r.IsActive) { <span class="badge text-bg-secondary">Off</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
         }
     </div>
 </div>

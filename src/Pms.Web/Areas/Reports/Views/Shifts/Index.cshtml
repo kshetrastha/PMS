@@ -50,19 +50,21 @@ else
                 <div class="card-header d-flex justify-content-between"><span class="fw-semibold">@s.Kind shift</span>
                     <span class="small text-body-secondary">opened <time data-pms-local-time datetime="@RptFormat.Iso(s.OpenedAtUtc)">@RptFormat.Utc(s.OpenedAtUtc)</time></span></div>
                 <div class="card-body">
-                    <table class="table table-sm mb-0">
-                        <tbody>
-                            <tr><th scope="row">Opening float</th><td class="text-end">@RptFormat.Money(s.OpeningFloat)</td></tr>
-                            <tr><th scope="row">Cash taken</th><td class="text-end">@RptFormat.Money(t.CashIn)</td></tr>
-                            <tr><th scope="row">Cash paid out</th><td class="text-end">@RptFormat.Money(t.CashOut)</td></tr>
-                            <tr class="fw-semibold"><th scope="row">Cash expected in the drawer</th><td class="text-end">@RptFormat.Money(t.ExpectedCash)</td></tr>
-                            <tr><th scope="row">Card</th><td class="text-end">@RptFormat.Money(t.Card)</td></tr>
-                            <tr><th scope="row">Bank transfer</th><td class="text-end">@RptFormat.Money(t.BankTransfer)</td></tr>
-                            <tr><th scope="row">City ledger</th><td class="text-end">@RptFormat.Money(t.CityLedger)</td></tr>
-                            <tr><th scope="row">Other</th><td class="text-end">@RptFormat.Money(t.Other)</td></tr>
-                            <tr><th scope="row">Payments and refunds</th><td class="text-end">@t.Payments</td></tr>
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <tbody>
+                                <tr><th scope="row">Opening float</th><td class="text-end">@RptFormat.Money(s.OpeningFloat)</td></tr>
+                                <tr><th scope="row">Cash taken</th><td class="text-end">@RptFormat.Money(t.CashIn)</td></tr>
+                                <tr><th scope="row">Cash paid out</th><td class="text-end">@RptFormat.Money(t.CashOut)</td></tr>
+                                <tr class="fw-semibold"><th scope="row">Cash expected in the drawer</th><td class="text-end">@RptFormat.Money(t.ExpectedCash)</td></tr>
+                                <tr><th scope="row">Card</th><td class="text-end">@RptFormat.Money(t.Card)</td></tr>
+                                <tr><th scope="row">Bank transfer</th><td class="text-end">@RptFormat.Money(t.BankTransfer)</td></tr>
+                                <tr><th scope="row">City ledger</th><td class="text-end">@RptFormat.Money(t.CityLedger)</td></tr>
+                                <tr><th scope="row">Other</th><td class="text-end">@RptFormat.Money(t.Other)</td></tr>
+                                <tr><th scope="row">Payments and refunds</th><td class="text-end">@t.Payments</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                     <div class="small text-body-secondary mt-2">Amounts in @s.CurrencyCode: your own payments and refunds since the shift opened.</div>
                 </div>
             </div>

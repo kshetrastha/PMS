@@ -1,7 +1,7 @@
 @model ReportPageViewModel
 @{ var list = Model.List; var route = list.RouteValues(page: 1); }
 <div class="table-responsive">
-    <table class="table table-sm table-striped table-hover align-middle mb-0" data-pms-export-query="@Context.Request.QueryString">
+    <table class="table table-sm table-striped table-hover align-middle mb-0 pms-scroll-table" data-pms-export-query="@Context.Request.QueryString">
         <thead><tr>
             @foreach (var c in Model.Columns)
             {

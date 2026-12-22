@@ -74,29 +74,31 @@
                     @if (o.Rates.Count == 0) { <div class="small text-body-secondary">No rate plan sells this room type for these dates.</div> }
                     else
                     {
-                        <table class="table table-sm mb-0 align-middle">
-                            <tbody>
-                            @foreach (var r in o.Rates)
-                            {
-                                <tr>
-                                    <td class="w-25"><span class="fw-semibold">@r.Code</span> <span class="small text-body-secondary">@r.Name</span></td>
-                                    <td class="small">
-                                        @if (r.Cancellation is not null) { <div>@r.Cancellation</div> }
-                                        @if (r.Deposit is not null) { <div class="text-body-secondary">Deposit @r.Deposit</div> }
-                                        @foreach (var v in r.Violations) { <div class="text-danger"><i class="bi bi-sign-stop me-1"></i>@v</div> }
-                                    </td>
-                                    <td class="text-end text-nowrap"><div class="fw-semibold">@r.TotalText</div><div class="small text-body-secondary">@r.AverageText / night</div></td>
-                                    <td class="text-end">
-                                        @if ((bookable || Model.CanOverbook) && (r.Sellable || Model.CanOverride))
-                                        {
-                                            <a class="btn btn-sm @(bookable && r.Sellable ? "btn-primary" : "btn-outline-warning")"
-                                               href="@Url.Action("New", q.Route(o.RoomTypeId, r.RatePlanId))">@(bookable && r.Sellable ? "Select" : "Select (override)")</a>
-                                        }
-                                    </td>
-                                </tr>
-                            }
-                            </tbody>
-                        </table>
+                        <div class="table-responsive">
+                            <table class="table pms-stack table-sm mb-0 align-middle">
+                                <tbody>
+                                @foreach (var r in o.Rates)
+                                {
+                                    <tr>
+                                        <td class="w-25"><span class="fw-semibold">@r.Code</span> <span class="small text-body-secondary">@r.Name</span></td>
+                                        <td class="small">
+                                            @if (r.Cancellation is not null) { <div>@r.Cancellation</div> }
+                                            @if (r.Deposit is not null) { <div class="text-body-secondary">Deposit @r.Deposit</div> }
+                                            @foreach (var v in r.Violations) { <div class="text-danger"><i class="bi bi-sign-stop me-1"></i>@v</div> }
+                                        </td>
+                                        <td class="text-end text-nowrap"><div class="fw-semibold">@r.TotalText</div><div class="small text-body-secondary">@r.AverageText / night</div></td>
+                                        <td class="text-end">
+                                            @if ((bookable || Model.CanOverbook) && (r.Sellable || Model.CanOverride))
+                                            {
+                                                <a class="btn btn-sm @(bookable && r.Sellable ? "btn-primary" : "btn-outline-warning")"
+                                                   href="@Url.Action("New", q.Route(o.RoomTypeId, r.RatePlanId))">@(bookable && r.Sellable ? "Select" : "Select (override)")</a>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
                     }
                 </div>
             }

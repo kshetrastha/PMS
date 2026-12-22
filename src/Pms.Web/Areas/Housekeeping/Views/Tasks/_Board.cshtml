@@ -1,9 +1,9 @@
 @model TaskBoardViewModel
 <div class="small text-body-secondary mb-2">@Model.Open open · @Model.Done done</div>
-<div class="d-flex gap-3 overflow-auto pb-2">
+<div class="d-flex gap-3 overflow-auto pb-2 pms-board">
     @foreach (var col in Model.Columns)
     {
-        <section class="card flex-shrink-0" style="width:17rem" aria-label="@col.Name">
+        <section class="card flex-shrink-0 pms-board-column" aria-label="@col.Name">
             <div class="card-header d-flex justify-content-between align-items-center py-2">
                 <span class="fw-semibold">@col.Name</span>
                 <span class="small text-body-secondary">@col.Count open · @col.Minutes min</span>

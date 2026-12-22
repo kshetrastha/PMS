@@ -15,24 +15,26 @@
         else
         {
             <p class="small text-body-secondary">Price per night at base occupancy (@Model.CurrencyCode). Leave a cell empty to keep the plan's base price on these dates. Derived (OTA) plans follow their parent.</p>
-            <table class="table table-sm align-middle" id="season-prices">
-                <thead><tr><th>Rate plan</th><th>Room type</th><th class="text-end">Base</th><th class="text-end">Season price</th></tr></thead>
-                <tbody>
-                @for (var i = 0; i < Model.Cells.Count; i++)
-                {
-                    <tr>
-                        <td class="fw-semibold">@Model.Cells[i].PlanCode</td>
-                        <td>@Model.Cells[i].RoomTypeCode</td>
-                        <td class="text-end text-body-secondary">@Model.Cells[i].BasePrice</td>
-                        <td>
-                            <input type="hidden" asp-for="Cells[i].RatePlanId" />
-                            <input type="hidden" asp-for="Cells[i].RoomTypeId" />
-                            <input asp-for="Cells[i].Price" class="form-control form-control-sm text-end" step="0.01" min="0" aria-label="@Model.Cells[i].PlanCode @Model.Cells[i].RoomTypeCode season price" />
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle" id="season-prices">
+                    <thead><tr><th>Rate plan</th><th>Room type</th><th class="text-end">Base</th><th class="text-end">Season price</th></tr></thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Cells.Count; i++)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@Model.Cells[i].PlanCode</td>
+                            <td>@Model.Cells[i].RoomTypeCode</td>
+                            <td class="text-end text-body-secondary">@Model.Cells[i].BasePrice</td>
+                            <td>
+                                <input type="hidden" asp-for="Cells[i].RatePlanId" />
+                                <input type="hidden" asp-for="Cells[i].RoomTypeId" />
+                                <input asp-for="Cells[i].Price" class="form-control form-control-sm text-end" step="0.01" min="0" aria-label="@Model.Cells[i].PlanCode @Model.Cells[i].RoomTypeCode season price" />
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
         }
     </div>
     <partial name="_ModalFooter" />

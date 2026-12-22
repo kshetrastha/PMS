@@ -17,29 +17,31 @@
                 <div class="col-md-3"><label asp-for="Arrival" class="form-label"></label><input asp-for="Arrival" type="date" class="form-control" /></div>
                 <div class="col-md-3"><label asp-for="Departure" class="form-label"></label><input asp-for="Departure" type="date" class="form-control" /></div>
             </div>
-            <table class="table table-sm align-middle">
-                <thead><tr><th>#</th><th>Room type</th><th>Rate plan</th><th>Adults</th><th>Children</th><th>Remove</th></tr></thead>
-                <tbody>
-                @for (var i = 0; i < Model.Rooms.Count; i++)
-                {
-                    <tr>
-                        <td>@Model.Rooms[i].Line<input type="hidden" asp-for="Rooms[i].Id" /><input type="hidden" asp-for="Rooms[i].Line" /><input type="hidden" asp-for="Rooms[i].GuestIds" /></td>
-                        <td><select asp-for="Rooms[i].RoomTypeId" asp-items="ResFormat.Pick(Model.RoomTypes, Model.Rooms[i].RoomTypeId, null)" class="form-select form-select-sm"></select></td>
-                        <td><select asp-for="Rooms[i].RatePlanId" asp-items="ResFormat.Pick(Model.RatePlans, Model.Rooms[i].RatePlanId, null)" class="form-select form-select-sm"></select></td>
-                        <td><input asp-for="Rooms[i].Adults" type="number" min="1" max="10" class="form-control form-control-sm" /></td>
-                        <td><input asp-for="Rooms[i].Children" type="number" min="0" max="10" class="form-control form-control-sm" /></td>
-                        <td><input asp-for="Rooms[i].Remove" class="form-check-input" /></td>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>#</th><th>Room type</th><th>Rate plan</th><th>Adults</th><th>Children</th><th>Remove</th></tr></thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Rooms.Count; i++)
+                    {
+                        <tr>
+                            <td>@Model.Rooms[i].Line<input type="hidden" asp-for="Rooms[i].Id" /><input type="hidden" asp-for="Rooms[i].Line" /><input type="hidden" asp-for="Rooms[i].GuestIds" /></td>
+                            <td><select asp-for="Rooms[i].RoomTypeId" asp-items="ResFormat.Pick(Model.RoomTypes, Model.Rooms[i].RoomTypeId, null)" class="form-select form-select-sm"></select></td>
+                            <td><select asp-for="Rooms[i].RatePlanId" asp-items="ResFormat.Pick(Model.RatePlans, Model.Rooms[i].RatePlanId, null)" class="form-select form-select-sm"></select></td>
+                            <td><input asp-for="Rooms[i].Adults" type="number" min="1" max="10" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="Rooms[i].Children" type="number" min="0" max="10" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="Rooms[i].Remove" class="form-check-input" /></td>
+                        </tr>
+                    }
+                    <tr class="table-light">
+                        <td>+</td>
+                        <td><select asp-for="AddRoomTypeId" asp-items="addTypes" class="form-select form-select-sm"></select></td>
+                        <td><select asp-for="AddRatePlanId" asp-items="addPlans" class="form-select form-select-sm"></select></td>
+                        <td><input asp-for="AddAdults" type="number" min="1" max="10" class="form-control form-control-sm" /></td>
+                        <td colspan="2"></td>
                     </tr>
-                }
-                <tr class="table-light">
-                    <td>+</td>
-                    <td><select asp-for="AddRoomTypeId" asp-items="addTypes" class="form-select form-select-sm"></select></td>
-                    <td><select asp-for="AddRatePlanId" asp-items="addPlans" class="form-select form-select-sm"></select></td>
-                    <td><input asp-for="AddAdults" type="number" min="1" max="10" class="form-control form-control-sm" /></td>
-                    <td colspan="2"></td>
-                </tr>
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
             <div class="small text-body-secondary">Nights that stay the same keep their booked price; new nights and changed rooms are priced at today's rate. Availability and restrictions are checked again.</div>
         </div>
     </div>

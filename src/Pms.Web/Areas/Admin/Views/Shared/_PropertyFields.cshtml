@@ -28,12 +28,12 @@
 
 <h2 class="h6 text-uppercase text-body-secondary mb-3">Time zone, currency and cut-offs</h2>
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
+    <div class="col-md-8">
         <label asp-for="TimeZoneId" class="form-label"></label>
         <select asp-for="TimeZoneId" asp-items="Model.TimeZoneOptions" class="form-select" data-pms-select2></select>
         <span asp-validation-for="TimeZoneId" class="text-danger small"></span>
     </div>
-    <div class="col-md-2">
+    <div class="col-md-4">
         <label asp-for="CurrencyCode" class="form-label"></label>
         <input asp-for="CurrencyCode" class="form-control text-uppercase" maxlength="3" readonly="@Model.CurrencyLocked" />
         @if (Model.CurrencyLocked)
@@ -42,17 +42,17 @@
         }
         <span asp-validation-for="CurrencyCode" class="text-danger small"></span>
     </div>
-    <div class="col-md-2">
+    <div class="col-md-4">
         <label asp-for="CheckInTime" class="form-label"></label>
         <input asp-for="CheckInTime" type="time" class="form-control" />
         <span asp-validation-for="CheckInTime" class="text-danger small"></span>
     </div>
-    <div class="col-md-2">
+    <div class="col-md-4">
         <label asp-for="CheckOutTime" class="form-label"></label>
         <input asp-for="CheckOutTime" type="time" class="form-control" />
         <span asp-validation-for="CheckOutTime" class="text-danger small"></span>
     </div>
-    <div class="col-md-2">
+    <div class="col-md-4">
         <label asp-for="NightAuditCutoffTime" class="form-label"></label>
         <input asp-for="NightAuditCutoffTime" type="time" class="form-control" />
         <span asp-validation-for="NightAuditCutoffTime" class="text-danger small"></span>

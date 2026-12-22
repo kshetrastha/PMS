@@ -10,21 +10,23 @@
     }
     else
     {
-        <table class="table table-sm align-middle mb-0">
-            <thead><tr><th>When</th><th>What</th><th>Change</th><th>Why</th><th>Who</th></tr></thead>
-            <tbody>
-            @foreach (var h in Model.Rows)
-            {
-                <tr>
-                    <td class="small text-nowrap"><time data-pms-local-time datetime="@h.AtIso">@h.AtText</time></td>
-                    <td class="small">@h.Dimension</td>
-                    <td class="small">@h.Change</td>
-                    <td class="small">@h.Cause</td>
-                    <td class="small">@(h.User ?? "System")</td>
-                </tr>
-            }
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>When</th><th>What</th><th>Change</th><th>Why</th><th>Who</th></tr></thead>
+                <tbody>
+                @foreach (var h in Model.Rows)
+                {
+                    <tr>
+                        <td class="small text-nowrap"><time data-pms-local-time datetime="@h.AtIso">@h.AtText</time></td>
+                        <td class="small">@h.Dimension</td>
+                        <td class="small">@h.Change</td>
+                        <td class="small">@h.Cause</td>
+                        <td class="small">@(h.User ?? "System")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
         @if (Model.Total > Model.Rows.Count) { <p class="small text-body-secondary mt-2 mb-0">The latest @Model.Rows.Count of @Model.Total changes.</p> }
     }
 </div>

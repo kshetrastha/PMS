@@ -104,6 +104,10 @@ dotnet ef migrations add <Name> -p src/Pms.Infrastructure -s src/Pms.Infrastruct
   - Sortable headers use `<th pms-sort="field" pms-sort-by=… pms-sort-dir=… pms-route=…>`.
   - site.js loads `_List` by AJAX for pager, sort and filter changes. It also debounces search by 400 ms, shows a loading state, calls `history.pushState`, and handles back/forward. Without JS, the links and filter form still work as plain GETs.
   - For Select2 over large lists, use `data-pms-select2-url` pointing at an MVC action that calls an API paged endpoint and returns `{ results, pagination: { more } }`. See `Admin/Users/Lookup`.
+- **Responsive.** Every page fits 320px to 4K without the page scrolling sideways. The rules are in the "Responsive" section of `site.css`:
+  - Wrap every table in `.table-responsive`. Below 992px, site.js and `.pms-stack` show tables of five or more columns as cards, labelled from the `<thead>`.
+  - Add `.pms-scroll-table` to a table that must stay a grid (reports, calendars): it scrolls with its first column fixed.
+  - The sidebar is a drawer below 1200px.
 - **Create and edit forms** are partial views (`_XForm.cshtml`) loaded into the shared `#pms-modal`:
   - Open one with `data-pms-modal="url"`, optionally with `data-pms-reload="#list"`.
   - The form has `data-pms-modal-form`.

@@ -22,14 +22,14 @@
 <body>
 <a class="pms-skip-link" href="#main">Skip to content</a>
 <div class="pms-shell d-flex">
-    <nav class="pms-sidebar offcanvas-lg offcanvas-start" id="pms-sidebar" tabindex="-1" aria-label="Main navigation">
+    <nav class="pms-sidebar offcanvas-xl offcanvas-start" id="pms-sidebar" tabindex="-1" aria-label="Main navigation">
         <div class="offcanvas-body">
             <div class="d-flex align-items-center">
                 <a class="pms-brand flex-grow-1" asp-area="" asp-controller="Home" asp-action="Index">
                     <span class="pms-brand-mark" aria-hidden="true"><i class="bi bi-building"></i></span>
                     <span><span class="pms-brand-name">PMS</span><span class="pms-brand-sub">Property management</span></span>
                 </a>
-                <button type="button" class="btn-close btn-close-white d-lg-none me-3" data-bs-dismiss="offcanvas" data-bs-target="#pms-sidebar" aria-label="Close menu"></button>
+                <button type="button" class="btn-close btn-close-white d-xl-none me-3" data-bs-dismiss="offcanvas" data-bs-target="#pms-sidebar" aria-label="Close menu"></button>
             </div>
             @await Component.InvokeAsync("Sidebar")
         </div>

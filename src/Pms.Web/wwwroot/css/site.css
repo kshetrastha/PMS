@@ -176,7 +176,7 @@ code { color: var(--pms-accent-text); }
 /* ---- 4. Shell ------------------------------------------------------------------------------------------------------- */
 .pms-shell { min-height: 100vh; }
 .pms-main { min-width: 0; }                      /* lets wide tables scroll inside the page instead of pushing it sideways */
-.pms-content { padding: 1.5rem; max-width: 1680px; width: 100%; }
+.pms-content { padding: 1.5rem; max-width: 120rem; width: 100%; margin-inline: auto; }
 @media (min-width: 1400px) { .pms-content { padding: 1.75rem 2rem 2.5rem; } }
 @media (max-width: 575.98px) { .pms-content { padding: 1rem .875rem 1.5rem; } }
 
@@ -186,7 +186,7 @@ code { color: var(--pms-accent-text); }
 }
 .pms-skip-link:focus { top: .75rem; color: #fff; }
 
-/* Sidebar: static from lg up; an off-canvas drawer below. */
+/* Sidebar: static from xl up; an off-canvas drawer below. */
 .pms-sidebar {
     --bs-offcanvas-width: var(--pms-sidebar-width);
     --bs-offcanvas-bg: var(--pms-sidebar-bg);
@@ -196,11 +196,11 @@ code { color: var(--pms-accent-text); }
     color: var(--pms-sidebar-text);
     border-right: 1px solid rgba(255, 255, 255, .04);
 }
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
     .pms-sidebar { position: sticky; top: 0; height: 100vh; flex-shrink: 0; display: flex; flex-direction: column; }
-    .pms-sidebar .offcanvas-body { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; }
 }
-.pms-sidebar .offcanvas-body { padding: 0; overflow: hidden; }
+/* The brand stays put and .pms-nav scrolls, in the drawer as well as in the fixed sidebar. */
+.pms-sidebar .offcanvas-body { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; padding: 0; overflow: hidden; }
 
 .pms-brand {
     display: flex; align-items: center; gap: .7rem;
@@ -217,7 +217,7 @@ code { color: var(--pms-accent-text); }
 .pms-brand-name { font-family: var(--pms-font-display); font-weight: 700; font-size: 1.0625rem; letter-spacing: -.01em; line-height: 1.1; }
 .pms-brand-sub { display: block; font-size: .6875rem; font-weight: 500; color: var(--pms-sidebar-muted); letter-spacing: .02em; }
 
-.pms-nav { position: relative; flex-grow: 1; overflow-y: auto; padding: .75rem .625rem 1.25rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+.pms-nav { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem .625rem 1.25rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
 .pms-nav::-webkit-scrollbar { width: 6px; }
 .pms-nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 3px; }
 .pms-nav ul { list-style: none; margin: 0; padding: 0; }
@@ -389,6 +389,8 @@ code { color: var(--pms-accent-text); }
 .was-validated .form-control:invalid, .form-control.is-invalid, .input-validation-error { border-color: var(--pms-danger); }
 .form-control.is-invalid:focus, .input-validation-error:focus { box-shadow: 0 0 0 .2rem rgba(192, 38, 45, .18); }
 .field-validation-error, .text-danger { color: var(--pms-danger) !important; }
+/* A validation summary with nothing in it is not an empty red box. */
+.alert.validation-summary-valid { display: none; }
 .validation-summary-errors ul { margin: 0; padding-left: 1.1rem; }
 fieldset legend { font-size: .9375rem; font-weight: 650; }
 
@@ -539,6 +541,9 @@ a.card:hover { border-color: var(--pms-accent-soft-border); box-shadow: var(--pm
     --bs-modal-padding: 1.25rem;
 }
 .modal-content { box-shadow: var(--bs-modal-box-shadow); }
+/* The form wraps header, body and footer, so it has to pass the height limit on: the body scrolls, title and buttons stay in view. */
+.modal-dialog-scrollable .modal-content > form { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.modal-dialog-scrollable .modal-body { min-height: 0; overscroll-behavior: contain; }
 .modal-title { font-size: 1.0625rem; font-weight: 650; }
 .modal-footer { background: var(--pms-surface-2); border-bottom-left-radius: var(--bs-modal-inner-border-radius); border-bottom-right-radius: var(--bs-modal-inner-border-radius); }
 .modal-backdrop { --bs-backdrop-bg: #0b1220; --bs-backdrop-opacity: .45; }
@@ -635,7 +640,7 @@ a.card:hover { border-color: var(--pms-accent-soft-border); box-shadow: var(--pm
 /* Room status board (Housekeeping): tinted tiles with a strong status edge instead of solid blocks. */
 .pms-room-cell {
     --pms-tile-bg: var(--pms-surface); --pms-tile-edge: var(--pms-border-strong); --pms-tile-text: var(--pms-text);
-    width: 8.25rem !important; border: 1px solid var(--pms-border) !important; border-top: 4px solid var(--pms-tile-edge) !important;
+    width: 100%; border: 1px solid var(--pms-border) !important; border-top: 4px solid var(--pms-tile-edge) !important;
     border-radius: var(--pms-radius-lg) !important; background: var(--pms-tile-bg) !important; color: var(--pms-tile-text) !important;
     box-shadow: var(--pms-shadow-xs); transition: box-shadow .15s, transform .15s var(--pms-ease);
 }
@@ -801,3 +806,127 @@ canvas { max-width: 100%; }
 .pms-companion { padding: .75rem 0 1rem; border-top: 1px solid var(--pms-border); }
 .pms-companion:first-of-type { border-top: 0; padding-top: 0; }
 .pms-companion-title { float: none; width: auto; margin-bottom: .5rem; font-size: .875rem; font-weight: 650; }
+
+/* ---- Responsive ------------------------------------------------------------------------------------------------------
+   Phone < 768px, tablet < 992px (tables become cards below this), laptop < 1400px, desktop, then large screens from 2200px.
+   Rules here apply to the shared markup, so a new view gets them without its own media queries. */
+
+/* Labels for screen readers inside a wide table are absolutely positioned: keep them inside the scroll box, or they widen the page. */
+.table-responsive { position: relative; }
+.pms-shell, .pms-auth { min-height: 100dvh; }
+@media (min-width: 1200px) { .pms-sidebar { height: 100dvh; } }
+
+/* Section tabs: one row that scrolls, at any width where they do not fit. */
+.nav-underline { scrollbar-width: none; }
+.nav-underline::-webkit-scrollbar { display: none; }
+@media (max-width: 767.98px) {
+    .nav-pills:not(.flex-column) { flex-wrap: nowrap !important; }
+    .nav-pills:not(.flex-column) .nav-link { flex-shrink: 0; }
+}
+
+/* Calendars, availability and reports stay grids: the first column stays put while the rest scrolls. */
+.pms-rate-grid tr > th:first-child, .pms-availability tr > th:first-child,
+.pms-scroll-table tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 2; background: var(--pms-surface); }
+.pms-rate-grid thead tr > th:first-child, .pms-availability thead tr > th:first-child,
+.pms-scroll-table thead tr > :first-child { z-index: 3; background: var(--pms-surface-2); }
+
+/* Housekeeping: room tiles fill the row, and task columns are swiped one at a time on a phone. */
+.pms-room-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: .5rem; }
+.pms-room-board > .dropdown { min-width: 0; }
+.pms-room-board > .dropdown > .btn { display: block; width: 100%; height: 100%; }
+.pms-room-board .pms-room-cell { height: 100%; }
+.pms-board-column { width: 17rem; }
+
+/* Tablet and small laptop: tighter tables, and headings may wrap, so most lists fit beside the sidebar. */
+@media (min-width: 768px) and (max-width: 1399.98px) {
+    .table > :not(caption) > * > * { padding: .55rem .5rem; }
+    .table > thead > tr > th { white-space: normal; letter-spacing: .02em; }
+    form.row > .col-md-1 { width: 16.66666667%; }
+}
+
+@media (max-width: 767.98px) {
+    .card { --bs-card-spacer-x: .875rem; --bs-card-spacer-y: .875rem; --bs-card-cap-padding-x: .875rem; }
+    .modal { --bs-modal-padding: 1rem; --bs-modal-header-padding: .875rem 1rem; }
+
+    /* 16px fields: iOS zooms the page into anything smaller. */
+    .form-control, .form-select, .form-control-sm, .form-select-sm,
+    .select2-container--bootstrap-5 .select2-selection { font-size: 1rem; }
+
+    /* Pager: count and page size above, page numbers below. */
+    .pms-pager > .d-flex { flex-wrap: wrap; justify-content: space-between; row-gap: .5rem; width: 100%; }
+
+    .pms-room-board { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
+    .pms-board { scroll-snap-type: x proximity; }
+    .pms-board-column { width: min(17rem, 85%); scroll-snap-align: start; }
+
+    .pms-matrix-wrap { max-height: 75dvh; }
+    .pms-matrix .pms-matrix-name { min-width: 9.5rem; max-width: 9.5rem; overflow-wrap: anywhere; }
+
+    /* Season dates: from above to, with remove beside them. */
+    [data-pms-rows="Ranges"] tr { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--pms-border); }
+    [data-pms-rows="Ranges"] td { border: 0; }
+    [data-pms-rows="Ranges"] td:nth-child(2) { display: none; }
+    [data-pms-rows="Ranges"] td:nth-child(3) { grid-row: 2; }
+    [data-pms-rows="Ranges"] td:nth-child(4) { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* Phone and tablet, on screen only (paper keeps the table). */
+@media screen and (max-width: 991.98px) {
+    /* One card per row. site.js adds .pms-stack and the data-label of each cell. */
+    .table-responsive:has(> .pms-stack) { overflow: visible; }
+    .pms-stack, .pms-stack > tbody, .pms-stack > tfoot, .pms-stack > tbody > tr, .pms-stack > tfoot > tr { display: block; }
+    .pms-stack > thead { display: none; }
+    .pms-stack > tbody > tr, .pms-stack > tfoot > tr {
+        margin-bottom: .625rem; padding: .25rem 0; overflow-wrap: anywhere;
+        background: var(--pms-surface); border: 1px solid var(--pms-border); border-radius: var(--pms-radius-lg);
+    }
+    .pms-stack > :is(tbody, tfoot) > tr > * {
+        display: flow-root; background: none; box-shadow: none; width: auto !important; padding: .35rem .75rem; border: 0; text-align: end !important;
+    }
+    .pms-stack > :is(tbody, tfoot) > tr > [data-label]::before {
+        content: attr(data-label); float: left; max-width: 45%; margin-right: .75rem; text-align: start;
+        color: var(--pms-text-muted); font-size: .8125rem; font-weight: 600; line-height: 1.6; text-decoration: none;
+    }
+    .pms-stack > :is(tbody, tfoot) > tr > .pms-stack-empty { display: none; }
+    .pms-stack > tbody > tr > [colspan], .pms-stack:not(:has(> thead)) > tbody > tr > * { text-align: start !important; }
+    .pms-stack > tbody > tr > .text-center[colspan] { text-align: center !important; }
+    /* Fields take the full width under their label. */
+    .pms-stack > tbody > tr > td:has(> .form-control, > .form-select)::before { float: none; display: block; max-width: none; margin-bottom: .2rem; }
+    .pms-stack > tbody > tr > td > :is(.form-control, .form-select) { text-align: start !important; }
+
+    /* The header row of a sortable list becomes a row of sort buttons. */
+    .pms-stack > thead:has(a) { display: block; margin-bottom: .625rem; }
+    .pms-stack > thead:has(a) > tr { display: flex; gap: .375rem; overflow-x: auto; scrollbar-width: none; }
+    .pms-stack > thead:has(a) > tr > th { flex-shrink: 0; padding: .4rem .7rem; border: 1px solid var(--pms-border); border-radius: 999px !important; }
+    .pms-stack > thead:has(a) > tr > th:not(:has(a)) { display: none; }
+
+    /* Tablet: two cards side by side. */
+    @media (min-width: 600px) {
+        .pms-stack > tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+        .pms-stack > tbody > tr { margin-bottom: 0; }
+        .pms-stack > tbody > tr:has(> [colspan]), .pms-stack:not(:has(> thead)) > tbody > tr { grid-column: 1 / -1; }
+    }
+}
+
+/* Filter bars: two fields to a row on a phone, so the results are not pushed off the first screen. */
+@media (min-width: 360px) and (max-width: 767.98px) {
+    form[method="get"].row > [class*="col-md-"], form[method="get"].row > [class*="col-lg-"] { width: 50%; }
+    form[method="get"].row > :has(> [type="search"]), form[method="get"].row > :has(> .btn) { width: 100%; }
+    form[method="get"].row > :has(> noscript:only-child) { display: none; }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    form[method="get"].row > :is(.col-md-1, .col-md-2) { width: 25%; }
+}
+
+/* Fingers need bigger targets than a mouse. */
+@media (pointer: coarse) {
+    .btn-sm:not(.p-0), .table .btn-sm:not(.p-0) { --bs-btn-padding-y: .4rem; --bs-btn-padding-x: .75rem; }
+    .page-link { min-width: 2.5rem; padding-block: .5rem; }
+    .pms-nav-link { padding-block: .65rem; }
+}
+
+/* Large screens: everything is sized in rem, so the whole interface scales up instead of sitting small in a corner. */
+@media (min-width: 2200px) { html { font-size: 112.5%; } .modal { --bs-modal-width: 31.25rem; } .modal-lg { --bs-modal-width: 50rem; } }
+@media (min-width: 2880px) { html { font-size: 137.5%; } }
+@media (min-width: 3600px) { html { font-size: 175%; } }

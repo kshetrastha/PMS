@@ -4,6 +4,7 @@
  *  - Central AJAX error handling: 401 -> login, 403 -> message, 400/409/422/5xx -> toast
  *  - Pms.toast / Pms.confirm (SweetAlert2), Pms.modal (partial-view forms)
  *  - Paged lists: Razor-rendered _List partials refreshed by AJAX (pager, sort, filters, debounced search, pushState)
+ *  - Responsive tables: labels cells so small screens can show one card per row
  *  - Select2, including AJAX sources backed by the API's paged endpoints (data-pms-select2-url)
  * jQuery only ever calls MVC actions on this origin; the MVC controllers call the API.
  * Page-specific code lives in wwwroot/js/pages/<area>/<page>.js. No inline <script> blocks.
@@ -259,6 +260,60 @@
         });
     }
 
+    // ---- Responsive tables ---------------------------------------------------------
+    // Below 992px a table of five or more columns is shown as one card per row (.pms-stack in site.css). Each cell needs its
+    // column's name for that; it is read from the header here, so views keep plain Bootstrap tables. Without JS they scroll.
+    // Grids that only make sense as a grid (calendars, the permission matrix, reports) keep scrolling: .pms-scroll-table.
+    var gridTables = '.pms-scroll-table, .pms-rate-grid, .pms-availability, .pms-matrix';
+
+    function stackTable(table) {
+        var head = table.tHead && table.tHead.rows.length === 1 ? table.tHead.rows[0] : null;
+        var declared = table.classList.contains('pms-stack');
+        if (table.matches(gridTables) || (!declared && (!head || head.cells.length < 5))) { return; }
+
+        var labels = head ? Array.prototype.map.call(head.cells, function (th) {
+            return th.querySelector('.visually-hidden') ? '' : th.textContent.trim();
+        }) : [];
+        table.classList.add('pms-stack');
+        // display:block drops the table semantics in some browsers; the roles keep them for screen readers.
+        table.setAttribute('role', 'table');
+        $(table).children('thead, tbody, tfoot').attr('role', 'rowgroup').children('tr').attr('role', 'row');
+        if (head) { $(head.cells).attr('role', 'columnheader'); }
+
+        $(table).children('tbody, tfoot').children('tr').each(function () {
+            var column = 0;
+            $(this.cells).each(function () {
+                var label = this.colSpan === 1 ? labels[column] : '';
+                column += this.colSpan;
+                this.setAttribute('role', this.tagName === 'TH' ? 'rowheader' : 'cell');
+                if (label) { this.setAttribute('data-label', label); } else { this.removeAttribute('data-label'); }
+                this.classList.toggle('pms-stack-empty', !this.children.length && !this.textContent.trim());
+            });
+        });
+    }
+
+    function stackTables() { document.querySelectorAll('table.table').forEach(stackTable); }
+
+    // Lists, modals and added form rows arrive later: label them before the next paint.
+    function watchTables() {
+        var queued = false;
+        new MutationObserver(function () {
+            if (queued) { return; }
+            queued = true;
+            window.requestAnimationFrame(function () { queued = false; stackTables(); });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    // Section tabs scroll sideways on small screens: bring the current one into view.
+    function showActiveTab() {
+        document.querySelectorAll('.nav-pills, .nav-underline').forEach(function (nav) {
+            var active = nav.querySelector('.nav-link.active');
+            if (!active || nav.scrollWidth <= nav.clientWidth) { return; }
+            var n = nav.getBoundingClientRect(), a = active.getBoundingClientRect();
+            nav.scrollLeft += a.left - n.left - (n.width - a.width) / 2;
+        });
+    }
+
     $(document).on('change', 'select[data-pms-autosubmit]', function () { $(this).closest('form').trigger('submit'); });
 
     // ---- Shell: theme toggle, remembered sidebar sections --------------------------
@@ -291,12 +346,15 @@
         restoreNav();
         var active = document.querySelector('.pms-nav-link.active');
         // Desktop: bring the current page into view inside a long sidebar (the drawer on small screens opens at the top).
-        if (active && window.matchMedia('(min-width: 992px)').matches) {
+        if (active && window.matchMedia('(min-width: 1200px)').matches) {
             var nav = active.closest('.pms-nav');
             if (nav && active.offsetTop > nav.clientHeight - 48) { nav.scrollTop = active.offsetTop - nav.clientHeight / 2; }
         }
         Pms.initSelect2(document);
         localTimes(document);
+        stackTables();
+        watchTables();
+        showActiveTab();
         $('[data-pms-flash]').each(function () { Pms.success($(this).data('pms-flash')); });
     });
 })(jQuery, window);
